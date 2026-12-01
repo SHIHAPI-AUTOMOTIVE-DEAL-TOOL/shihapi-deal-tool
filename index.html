@@ -1,0 +1,2773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHIHAPI AUTOMOTIVE DEAL TOOL</title>
+    <!-- خطوط عربية واضحة واحترافية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- مكتبة الأيقونات Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- مكتبة SheetJS لتصدير ملفات Excel الحقيقية (.xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- مكتبة html2pdf لتصدير تقارير PDF عالية الجودة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                        brand: ['Plus Jakarta Sans', 'Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        shihapi: {
+                            navy: '#0B1E38',
+                            navyLight: '#163258',
+                            navyDark: '#061224',
+                            canvas: '#E5E9F0',      /* خلفية فاتحة مريحة للعين غير بيضاء */
+                            surface: '#F4F6FA',     /* لون البطاقات المرفوعة */
+                            surfaceAlt: '#ECEFF5',  /* لون العناصر الثانوية */
+                            border: '#D1D9E6',      /* حدود ناعمة متناسقة */
+                            gold: '#B47B2B',
+                            goldSoft: '#F5EAD6',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --bg-canvas: #E5E9F0;
+            --bg-surface: #F4F6FA;
+            --bg-surface-alt: #ECEFF5;
+            --brand-navy: #0B1E38;
+            --border-color: #D1D9E6;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-canvas);
+            color: #0F172A;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .brand-title-en {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            letter-spacing: 0.03em;
+        }
+
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #DCE2EC;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0B1E38;
+        }
+
+        /* إخفاء أسهم حقول الأرقام */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* طبقة العلامة المائية القطرية ضد السكرين شوت */
+        #anti-screenshot-watermark {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            pointer-events: none;
+            user-select: none;
+            overflow: hidden;
+            opacity: 0.045;
+            transition: opacity 0.25s ease;
+        }
+
+        /* تنسيقات الطباعة والحفظ كـ PDF مباشر من المتصفح */
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
+        }
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #pdf-preview-modal,
+            #pdf-preview-modal #pdfReportSheet,
+            #pdf-preview-modal #pdfReportSheet * {
+                visibility: visible !important;
+            }
+            #pdf-preview-modal {
+                position: absolute !important;
+                inset: 0 !important;
+                background: #F4F6FA !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+            #pdfReportSheet {
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 4mm !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #F4F6FA !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#0B1E38] selection:text-white">
+
+    <!-- العلامة المائية الثابتة ضد السكرين شوت -->
+    <div id="anti-screenshot-watermark" aria-hidden="true"></div>
+
+    <!-- شريط الإشعارات العائم -->
+    <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- الرأس العلوي (Header) بشعار SHIHAPI المدمج وإمكانية تغييره -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-[#F4F6FA]/95 backdrop-blur-md border-b border-[#D1D9E6] shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- الشعار المتجهي أو المخصص + اسم الشركة -->
+                <div class="flex items-center gap-3.5">
+                    <button type="button" onclick="openLogoModal()" title="اضغط لتغيير شعار الشركة"
+                        class="group relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#E5E9F0] border border-[#D1D9E6] hover:border-[#0B1E38] flex items-center justify-center p-1.5 shadow-inner shrink-0 overflow-hidden transition cursor-pointer">
+                        <div id="header-logo-container" class="w-full h-full flex items-center justify-center">
+                            <svg viewBox="0 0 375 375" preserveAspectRatio="xMidYMid meet" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SHIHAPI Logo">
+                                <path d="M58 101L218 33L311 89V165L285 150V103L218 63L58 136V101Z" fill="#0B1E38"/>
+                                <path d="M215 81L270 114V141L191 95L215 81Z" fill="#0B1E38"/>
+                                <path d="M58 152L124 192L191 118L311 190V217L198 150L132 232L58 188V152Z" fill="#0B1E38"/>
+                                <path d="M58 217L84 232V256L153 298L256 258L162 202L204 174L311 238V282L153 342L58 285V217Z" fill="#0B1E38"/>
+                            </svg>
+                        </div>
+                        <span class="absolute inset-0 bg-[#0B1E38]/75 text-white opacity-0 group-hover:opacity-100 flex items-center justify-center transition">
+                            <i class="ph-bold ph-camera text-base"></i>
+                        </span>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="brand-title-en text-sm sm:text-lg lg:text-xl font-extrabold text-[#0B1E38] tracking-tight leading-tight">
+                                SHIHAPI AUTOMOTIVE DEAL TOOL
+                            </h1>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-600 font-semibold hidden sm:block">
+                            منصة إدارة صفقات مزادات السيارات وحاسبة القوة الشرائية الحقيقية
+                        </p>
+                    </div>
+                </div>
+
+                <!-- أدوات التحكم العلوية -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- زر تغيير شعار الشركة -->
+                    <button type="button" onclick="openLogoModal()" title="تغيير شعار الشركة"
+                        class="p-2 rounded-xl bg-[#ECEFF5] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] transition flex items-center gap-1.5 text-xs font-extrabold">
+                        <i class="ph-bold ph-image-square text-base text-[#B47B2B]"></i>
+                        <span class="hidden sm:inline">تغيير الشعار</span>
+                    </button>
+
+                    <!-- اختيار العملة (8 عملات) -->
+                    <div class="flex items-center bg-[#ECEFF5] rounded-xl px-2.5 py-1.5 border border-[#D1D9E6]">
+                        <i class="ph-bold ph-coins text-[#B47B2B] ml-1.5 text-base"></i>
+                        <select id="currency-select" aria-label="اختر العملة" class="bg-transparent text-xs sm:text-sm font-extrabold text-[#0B1E38] focus:outline-none cursor-pointer">
+                            <option value="AED">AED - الإمارات</option>
+                            <option value="QAR">QAR - قطر</option>
+                            <option value="SAR">SAR - السعودية</option>
+                            <option value="EGP">EGP - مصر</option>
+                            <option value="USD">USD - أمريكا</option>
+                            <option value="KRW">KRW - كوريا الجنوبية</option>
+                            <option value="JPY">JPY - اليابان</option>
+                            <option value="CAD">CAD - كندا</option>
+                        </select>
+                    </div>
+
+                    <!-- زر التحكم في العلامة المائية -->
+                    <button type="button" onclick="toggleWatermark()" title="تفعيل/إخفاء العلامة المائية"
+                        class="p-2 rounded-xl bg-[#ECEFF5] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] transition flex items-center gap-1 text-xs font-bold">
+                        <i id="watermark-icon" class="ph-fill ph-shield-check text-base text-emerald-700"></i>
+                        <span class="hidden md:inline">العلامة المائية</span>
+                    </button>
+
+                    <!-- قائمة التصدير (Excel / PDF / JSON) -->
+                    <div class="relative">
+                        <button id="export-menu-btn" type="button"
+                            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#ECEFF5] hover:bg-white text-[#0B1E38] text-xs sm:text-sm font-extrabold border border-[#D1D9E6] transition">
+                            <i class="ph-bold ph-export text-base text-[#B47B2B]"></i>
+                            <span>تصدير</span>
+                            <i class="ph-bold ph-caret-down text-xs"></i>
+                        </button>
+                        <div id="export-menu-dropdown" class="hidden absolute left-0 mt-2 w-60 rounded-2xl bg-[#F4F6FA] shadow-2xl border border-[#D1D9E6] py-2 z-50">
+                            <button type="button" onclick="exportCarsExcel()" class="w-full px-4 py-2.5 text-right text-xs sm:text-sm hover:bg-[#ECEFF5] flex items-center gap-2.5 text-emerald-800 font-extrabold">
+                                <i class="ph-fill ph-file-xls text-lg text-emerald-700"></i>
+                                تصدير الكل إلى Excel (.xlsx)
+                            </button>
+                            <button type="button" onclick="exportCarsPDF(false)" class="w-full px-4 py-2.5 text-right text-xs sm:text-sm hover:bg-[#ECEFF5] flex items-center gap-2.5 text-rose-800 font-extrabold">
+                                <i class="ph-fill ph-file-pdf text-lg text-rose-700"></i>
+                                تصدير الكل إلى تقرير PDF
+                            </button>
+                            <button type="button" onclick="exportCarsPDF(true)" class="w-full px-4 py-2 text-right text-xs hover:bg-[#ECEFF5] flex items-center gap-2.5 text-rose-700 font-bold">
+                                <i class="ph-bold ph-funnel text-base"></i>
+                                تصدير القائمة المفلترة (PDF)
+                            </button>
+                            <div class="my-1 border-t border-[#D1D9E6]"></div>
+                            <button type="button" onclick="exportJSON()" class="w-full px-4 py-2 text-right text-xs hover:bg-[#ECEFF5] flex items-center gap-2.5 text-[#0B1E38] font-bold">
+                                <i class="ph-bold ph-download-simple text-base"></i>
+                                حفظ نسخة احتياطية (JSON)
+                            </button>
+                            <label class="w-full px-4 py-2 text-right text-xs hover:bg-[#ECEFF5] flex items-center gap-2.5 text-amber-800 font-bold cursor-pointer">
+                                <i class="ph-bold ph-upload-simple text-base"></i>
+                                استيراد نسخة (JSON)
+                                <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                            </label>
+                            <div class="my-1 border-t border-[#D1D9E6]"></div>
+                            <button type="button" onclick="openConfirmModal('clearAll')" class="w-full px-4 py-2 text-right text-xs hover:bg-rose-50 flex items-center gap-2.5 text-rose-700 font-bold">
+                                <i class="ph-bold ph-trash text-base"></i>
+                                مسح جميع السيارات
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- زر إضافة سيارة -->
+                    <button type="button" onclick="openCarModal()"
+                        class="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs sm:text-sm font-extrabold shadow-md transition active:scale-95">
+                        <i class="ph-bold ph-plus-circle text-base sm:text-lg text-amber-400"></i>
+                        <span>إضافة سيارة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط التنقل بين التبويبات الرئيسية (3 أقسام) -->
+            <nav class="flex items-center gap-1.5 sm:gap-2 mt-3 pt-2.5 border-t border-[#D1D9E6] overflow-x-auto pb-1">
+                <button type="button" id="tab-btn-cars" onclick="switchMainTab('cars')"
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 bg-[#0B1E38] text-white shadow-sm whitespace-nowrap transition">
+                    <i class="ph-bold ph-car-profile text-base"></i>
+                    <span>قائمة السيارات والصفقات</span>
+                    <span id="nav-cars-badge" class="px-2 py-0.5 text-[11px] rounded-full bg-white/20 text-white">0</span>
+                </button>
+
+                <button type="button" id="tab-btn-calculator" onclick="switchMainTab('calculator')"
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 bg-[#ECEFF5] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] whitespace-nowrap transition">
+                    <i class="ph-bold ph-calculator text-base text-[#B47B2B]"></i>
+                    <span>حاسبة القوة الشرائية الحقيقية (UAE &amp; المزادات)</span>
+                </button>
+
+                <button type="button" id="tab-btn-logs" onclick="switchMainTab('logs')"
+                    class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 bg-[#ECEFF5] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] whitespace-nowrap transition">
+                    <i class="ph-bold ph-shield-warning text-base text-emerald-700"></i>
+                    <span>سجل الدخول والخروج والـ IP</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- المحتوى الرئيسي للتطبيق -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-6">
+
+        <!-- ================================================================= -->
+        <!-- التبويب 1: قائمة السيارات والصفقات -->
+        <!-- ================================================================= -->
+        <div id="tab-panel-cars" class="space-y-5">
+
+            <!-- لوحة المؤشرات المالية (KPIs) -->
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="bg-[#F4F6FA] rounded-2xl p-4 sm:p-5 border border-[#D1D9E6] shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-600">إجمالي السيارات بالقائمة</p>
+                        <h3 id="kpi-total-cars" class="text-2xl sm:text-3xl font-black text-[#0B1E38] mt-1">0</h3>
+                        <p id="kpi-won-cars" class="text-xs font-bold text-emerald-700 mt-1">تم الفوز بـ 0 سيارة</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-[#0B1E38] text-white flex items-center justify-center shrink-0">
+                        <i class="ph-duotone ph-car text-2xl"></i>
+                    </div>
+                </div>
+
+                <div class="bg-[#F4F6FA] rounded-2xl p-4 sm:p-5 border border-[#D1D9E6] shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-600">جاهزة للمزايدة الآن</p>
+                        <h3 id="kpi-ready-cars" class="text-2xl sm:text-3xl font-black text-[#163258] mt-1">0</h3>
+                        <p id="kpi-golden-deals" class="text-xs font-bold text-[#B47B2B] mt-1">0 صفقات ذهبية نشطة</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-[#B47B2B]/15 text-[#B47B2B] flex items-center justify-center shrink-0">
+                        <i class="ph-duotone ph-gavel text-2xl"></i>
+                    </div>
+                </div>
+
+                <div class="bg-[#F4F6FA] rounded-2xl p-4 sm:p-5 border border-[#D1D9E6] shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-600">ميزانية أقصى مزايدة (بعد الضريبة)</p>
+                        <h3 id="kpi-total-budget" class="text-lg sm:text-xl font-black text-[#0B1E38] mt-1">0</h3>
+                        <p class="text-xs font-semibold text-slate-500 mt-1">للسيارات النشطة والمراقبة</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-[#ECEFF5] text-[#0B1E38] border border-[#D1D9E6] flex items-center justify-center shrink-0">
+                        <i class="ph-duotone ph-wallet text-2xl"></i>
+                    </div>
+                </div>
+
+                <div class="bg-[#F4F6FA] rounded-2xl p-4 sm:p-5 border border-[#D1D9E6] shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-bold text-slate-600">صافي الأرباح المتوقعة</p>
+                        <h3 id="kpi-total-profit" class="text-lg sm:text-xl font-black text-emerald-700 mt-1">0</h3>
+                        <p id="kpi-avg-roi" class="text-xs font-bold text-emerald-700 mt-1">متوسط العائد: 0%</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-700/15 text-emerald-800 flex items-center justify-center shrink-0">
+                        <i class="ph-duotone ph-trend-up text-2xl"></i>
+                    </div>
+                </div>
+            </section>
+
+            <!-- شريط البحث والفلترة والتحكم في طريقة العرض -->
+            <section class="bg-[#F4F6FA] rounded-2xl p-3.5 sm:p-4 border border-[#D1D9E6] shadow-sm">
+                <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+                    <div class="relative flex-1">
+                        <i class="ph-bold ph-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
+                        <input type="text" id="search-input" placeholder="ابحث باسم السيارة، رقم اللوت (Lot)، رقم الشاسيه (VIN)، اسم المزاد، أو المواصفات..."
+                            class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6] text-xs sm:text-sm font-semibold text-[#0B1E38] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1E38] transition">
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filter-status" class="px-3 py-2 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6] text-xs sm:text-sm font-bold text-[#0B1E38] focus:outline-none">
+                            <option value="all">كل الحالات</option>
+                            <option value="ready">🎯 جاهز للمزايدة</option>
+                            <option value="watching">👀 قيد المراقبة</option>
+                            <option value="won">🏆 تم الفوز</option>
+                            <option value="skipped">⏭️ تم التجاوز</option>
+                            <option value="lost">❌ خسرت المزاد</option>
+                        </select>
+
+                        <select id="filter-platform" class="px-3 py-2 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6] text-xs sm:text-sm font-bold text-[#0B1E38] focus:outline-none">
+                            <option value="all">كل المزادات</option>
+                            <option value="Emirates Auction (مزاد الإمارات)">Emirates Auction (مزاد الإمارات)</option>
+                            <option value="مزادات حكومة قطر">مزادات حكومة قطر</option>
+                            <option value="مزاد قطر">مزاد قطر</option>
+                            <option value="مرحبا (Marhaba)">مرحبا (Marhaba)</option>
+                            <option value="مزاد السعودية">مزاد السعودية</option>
+                            <option value="Copart">Copart</option>
+                            <option value="IAAI">IAAI</option>
+                            <option value="مزاد خارج الخليج">مزاد خارج الخليج</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+
+                        <select id="sort-by" class="px-3 py-2 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6] text-xs sm:text-sm font-bold text-[#0B1E38] focus:outline-none">
+                            <option value="newest">الأحدث إضافة</option>
+                            <option value="profit_desc">الأعلى ربحاً</option>
+                            <option value="date_asc">الأقرب موعداً</option>
+                            <option value="bid_asc">الأقل سعراً</option>
+                        </select>
+
+                        <!-- أزرار تبديل العرض -->
+                        <div class="flex items-center bg-[#ECEFF5] p-1 rounded-xl border border-[#D1D9E6]">
+                            <button type="button" id="view-cards-btn" onclick="setViewMode('cards')" class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition bg-[#0B1E38] text-white shadow-sm">
+                                <i class="ph-bold ph-squares-four"></i>
+                                <span class="hidden sm:inline">بطاقات</span>
+                            </button>
+                            <button type="button" id="view-table-btn" onclick="setViewMode('table')" class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition text-slate-600 hover:text-[#0B1E38]">
+                                <i class="ph-bold ph-table"></i>
+                                <span class="hidden sm:inline">جدول</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- حاوية عرض السيارات -->
+            <section id="cars-container"></section>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- التبويب 2: حاسبة القوة الشرائية الحقيقية (Emirates Auction & General) -->
+        <!-- ================================================================= -->
+        <div id="tab-panel-calculator" class="hidden space-y-5">
+            <div class="bg-[#F4F6FA] rounded-3xl border border-[#D1D9E6] shadow-sm overflow-hidden">
+                <!-- ترويسة الحاسبة -->
+                <div class="bg-[#0B1E38] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-[#0B1E38] text-xs font-black">أداة ذكية</span>
+                            <h2 class="text-lg sm:text-xl font-black">حاسبة القوة الشرائية الحقيقية للمزادات</h2>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-300">
+                            أدخل إجمالي الميزانية المتاحة معك "أول عن آخر"، وسيحسب لك النظام أقصى سعر مزايدة فعلي بعد خصم الرسوم الإدارية، التحميل، والضريبة بدقة.
+                        </p>
+                    </div>
+                    <div class="bg-white/10 px-4 py-2 rounded-2xl border border-white/15 text-xs">
+                        <span class="text-amber-300 font-bold block">مثال سريع (مزاد الإمارات):</span>
+                        <span>ميزانية 4,600 AED ➔ أقصى مزايدة ~ 3,580.95 AED</span>
+                    </div>
+                </div>
+
+                <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- الجانب الأيمن: مدخلات الحاسبة -->
+                    <div class="lg:col-span-7 space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- اختيار نوع المزاد -->
+                            <div>
+                                <label class="block text-xs font-extrabold text-[#0B1E38] mb-1.5">نظام احتساب المزاد</label>
+                                <select id="pp-mode" onchange="togglePPMode()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6] text-sm font-extrabold text-[#0B1E38] focus:outline-none focus:ring-2 focus:ring-[#0B1E38]">
+                                    <option value="emirates">🇦🇪 مزاد الإمارات (Emirates Auction - شرائح رسمية)</option>
+                                    <option value="custom">🌍 مزاد آخر (نسبة ضريبة ورسوم مخصصة)</option>
+                                </select>
+                            </div>
+
+                            <!-- طريقة تطبيق ضريبة الإمارات 5% -->
+                            <div id="pp-uae-vat-mode-box">
+                                <label class="block text-xs font-extrabold text-[#0B1E38] mb-1.5">نطاق تطبيق ضريبة القيمة المضافة (5% VAT)</label>
+                                <select id="pp-uae-vat-scope" onchange="calculatePurchasingPower()" class="w-full px-3.5 py-2.5 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6] text-xs sm:text-sm font-bold text-[#0B1E38] focus:outline-none focus:ring-2 focus:ring-[#0B1E38]">
+                                    <option value="bid_only">5% VAT على سعر المزايدة النهائي (حسب النص الرسمي)</option>
+                                    <option value="bid_and_fees">5% VAT على (سعر المزايدة + الرسوم الإدارية والتحميل)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- حقول إضافية للمزادات المخصصة -->
+                        <div id="pp-custom-fields" class="hidden grid-cols-1 sm:grid-cols-3 gap-3 bg-[#ECEFF5] p-4 rounded-2xl border border-[#D1D9E6]">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">نسبة الضريبة (%)</label>
+                                <input type="number" step="any" id="pp-custom-tax" value="5" oninput="calculatePurchasingPower()"
+                                    class="w-full px-3 py-2 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">عمولة المزاد (%)</label>
+                                <input type="number" step="any" id="pp-custom-pct" value="0" oninput="calculatePurchasingPower()"
+                                    class="w-full px-3 py-2 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">رسوم ثابتة / تحميل</label>
+                                <input type="number" step="any" id="pp-custom-fixed" value="500" oninput="calculatePurchasingPower()"
+                                    class="w-full px-3 py-2 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold">
+                            </div>
+                        </div>
+
+                        <!-- الميزانية الكلية المتاحة (أول عن آخر) -->
+                        <div class="bg-[#ECEFF5] p-5 rounded-2xl border-2 border-[#0B1E38]/20 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <label for="pp-total-budget" class="text-sm font-black text-[#0B1E38]">
+                                    الميزانية الكلية المتاحة معك (أول عن آخر شاملة كل شيء)
+                                </label>
+                                <span id="pp-currency-badge" class="px-2.5 py-1 rounded-lg bg-[#0B1E38] text-white text-xs font-black">AED</span>
+                            </div>
+                            <input type="number" step="any" id="pp-total-budget" value="4600" oninput="calculatePurchasingPower()"
+                                class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-[#0B1E38] text-2xl sm:text-3xl font-black text-[#0B1E38] focus:outline-none">
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="button" onclick="setQuickBudget(4600)" class="px-3 py-1 rounded-lg bg-white hover:bg-[#0B1E38] hover:text-white text-xs font-bold border border-[#D1D9E6] transition">4,600</button>
+                                <button type="button" onclick="setQuickBudget(10000)" class="px-3 py-1 rounded-lg bg-white hover:bg-[#0B1E38] hover:text-white text-xs font-bold border border-[#D1D9E6] transition">10,000</button>
+                                <button type="button" onclick="setQuickBudget(25000)" class="px-3 py-1 rounded-lg bg-white hover:bg-[#0B1E38] hover:text-white text-xs font-bold border border-[#D1D9E6] transition">25,000</button>
+                                <button type="button" onclick="setQuickBudget(50000)" class="px-3 py-1 rounded-lg bg-white hover:bg-[#0B1E38] hover:text-white text-xs font-bold border border-[#D1D9E6] transition">50,000</button>
+                                <button type="button" onclick="setQuickBudget(100000)" class="px-3 py-1 rounded-lg bg-white hover:bg-[#0B1E38] hover:text-white text-xs font-bold border border-[#D1D9E6] transition">100,000</button>
+                            </div>
+                        </div>
+
+                        <!-- شروط وتنبيهات مزاد الإمارات الرسمية -->
+                        <div class="bg-amber-50/90 border border-amber-300 rounded-2xl p-4 space-y-2 text-xs text-amber-950">
+                            <h4 class="font-black text-sm flex items-center gap-1.5 text-amber-900">
+                                <i class="ph-fill ph-warning-octagon text-lg text-[#B47B2B]"></i>
+                                شروط وضوابط مزاد الإمارات (Emirates Auction) المطبقة في الحسبة:
+                            </h4>
+                            <ul class="space-y-1 list-disc list-inside leading-relaxed font-semibold">
+                                <li><strong>رسوم التحميل (Loading Fee):</strong> تُضاف <strong>100 AED</strong> ثابتة لكل مركبة.</li>
+                                <li><strong>ضريبة القيمة المضافة (VAT):</strong> تُطبق بنسبة <strong>5%</strong> على سعر المزايدة النهائي.</li>
+                                <li><strong>مهلة السداد:</strong> يجب إتمام الدفع خلال <strong>48 ساعة</strong> من موافقة المورد.</li>
+                                <li><strong>الاستلام والغرامات:</strong> الاستلام من إمارة عجمان خلال <strong>15 يوماً</strong> من تصريح البلدية، وأي تأخير يفرض غرامة <strong>100 AED يومياً</strong> للتخزين و <strong>100 AED يومياً</strong> للتأخير في الدفع.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- الجانب الأيسر: النتيجة التفصيلية وجدول الشرائح -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <!-- بطاقة أقصى مزايدة حقيقية -->
+                        <div class="bg-[#0B1E38] text-white rounded-2xl p-5 shadow-lg space-y-4">
+                            <div>
+                                <span class="text-xs font-bold text-amber-300 block">أقصى سعر مزايدة حقيقي يمكنك الوصول إليه على الشاشة:</span>
+                                <div id="pp-max-bid-exact" class="text-3xl sm:text-4xl font-black text-white mt-1">3,580.95 AED</div>
+                                <div class="mt-2 flex flex-wrap items-center gap-2">
+                                    <span class="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-lg font-extrabold">
+                                        المزايدة الآمنة (مضاعفات 100): <strong id="pp-max-bid-safe">3,500 AED</strong>
+                                    </span>
+                                    <span id="pp-remaining-buffer" class="text-[11px] text-slate-300">المتبقي بعد السداد: 0.00 AED</span>
+                                </div>
+                            </div>
+
+                            <!-- تفصيل الفاتورة النهائية -->
+                            <div class="bg-white/10 rounded-xl p-3.5 space-y-2 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-slate-300">سعر المزايدة الفائز (Bid Price):</span>
+                                    <span id="pp-break-bid" class="font-extrabold">0.00 AED</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-300">الرسوم الإدارية <span id="pp-break-tier-label" class="text-amber-300">(شريحة)</span>:</span>
+                                    <span id="pp-break-admin" class="font-extrabold">0.00 AED</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-300">رسوم التحميل (Loading Fee):</span>
+                                    <span id="pp-break-loading" class="font-extrabold">100.00 AED</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-slate-300">ضريبة القيمة المضافة (5% VAT):</span>
+                                    <span id="pp-break-vat" class="font-extrabold">0.00 AED</span>
+                                </div>
+                                <div class="border-t border-white/20 pt-2 flex justify-between text-sm font-black text-amber-300">
+                                    <span>الإجمالي الفعلي المدفوع:</span>
+                                    <span id="pp-break-total">0.00 AED</span>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="createCarFromPurchasingPower()"
+                                class="w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B1E38] text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition shadow">
+                                <i class="ph-bold ph-plus-circle text-lg"></i>
+                                <span>إضافة سيارة جديدة بهذا الحد الأقصى للمزايدة</span>
+                            </button>
+                        </div>
+
+                        <!-- جدول شرائح الرسوم الإدارية لمزاد الإمارات -->
+                        <div class="bg-[#ECEFF5] rounded-2xl border border-[#D1D9E6] overflow-hidden">
+                            <div class="px-4 py-2.5 bg-[#0B1E38]/10 border-b border-[#D1D9E6] flex items-center justify-between">
+                                <h4 class="text-xs font-black text-[#0B1E38]">جدول الرسوم الإدارية الرسمي - Emirates Auction</h4>
+                                <span class="text-[10px] font-bold text-slate-600">+ 100 AED تحميل</span>
+                            </div>
+                            <div class="max-h-60 overflow-y-auto">
+                                <table class="w-full text-right text-xs">
+                                    <thead class="bg-[#0B1E38] text-white text-[11px]">
+                                        <tr>
+                                            <th class="p-2">شريحة سعر البيع (AED)</th>
+                                            <th class="p-2">الرسوم الإدارية</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="emirates-tiers-tbody" class="divide-y divide-[#D1D9E6]">
+                                        <!-- تُحقن الشرائح تلقائياً -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================= -->
+        <!-- التبويب 3: سجل الدخول والخروج وعنوان الـ IP والموقع الجغرافي -->
+        <!-- ================================================================= -->
+        <div id="tab-panel-logs" class="hidden space-y-5">
+            <!-- بطاقة الجلسة الحالية -->
+            <section class="bg-[#0B1E38] text-white rounded-3xl p-5 sm:p-6 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300">
+                            <i class="ph-fill ph-broadcast text-2xl animate-pulse"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-black">الجلسة النشطة الحالية (تسجيل تلقائي)</h2>
+                            <p id="live-login-time" class="text-xs text-slate-300">وقت الدخول: جاري التحديد...</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="exportLogsExcel()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i class="ph-bold ph-file-xls text-emerald-300 text-base"></i>
+                            <span>تصدير السجل Excel</span>
+                        </button>
+                        <button type="button" onclick="openConfirmModal('clearLogs')" class="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 text-xs font-extrabold flex items-center gap-1.5 transition">
+                            <i class="ph-bold ph-trash text-base"></i>
+                            <span>مسح السجل</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+                    <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                        <span class="text-xs text-slate-300 block">رقم عنوان الـ IP الحالي</span>
+                        <span id="live-ip-number" class="text-lg sm:text-xl font-mono font-black text-amber-300 mt-1 block" dir="ltr">جاري الجلب...</span>
+                        <span id="live-isp-name" class="text-[11px] text-slate-300 mt-0.5 block">مزود الخدمة</span>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                        <span class="text-xs text-slate-300 block">الموقع الجغرافي للـ IP</span>
+                        <span id="live-ip-location" class="text-base sm:text-lg font-black text-white mt-1 block">جاري تحديد الموقع...</span>
+                        <span id="live-ip-coords" class="text-[11px] font-mono text-slate-300 mt-0.5 block"></span>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-4 border border-white/10">
+                        <span class="text-xs text-slate-300 block">الجهاز والمتصفح</span>
+                        <span id="live-device-info" class="text-sm font-extrabold text-white mt-1 block">—</span>
+                        <span class="text-[11px] text-emerald-300 mt-0.5 block">يُسجل وقت الخروج تلقائياً عند إغلاق الصفحة</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- جدول سجل الزيارات التاريخي -->
+            <section class="bg-[#F4F6FA] rounded-2xl border border-[#D1D9E6] shadow-sm overflow-hidden">
+                <div class="p-4 bg-[#ECEFF5] border-b border-[#D1D9E6] flex items-center justify-between">
+                    <h3 class="text-sm sm:text-base font-black text-[#0B1E38]">سجل تواريخ الدخول والخروج وعناوين الـ IP</h3>
+                    <span class="text-xs font-bold text-slate-500">محفوظ تلقائياً</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-[#0B1E38] text-white text-xs">
+                                <th class="p-3.5">#</th>
+                                <th class="p-3.5">تاريخ ووقت الدخول</th>
+                                <th class="p-3.5">تاريخ ووقت الخروج</th>
+                                <th class="p-3.5">مدة الجلسة</th>
+                                <th class="p-3.5">رقم الـ IP</th>
+                                <th class="p-3.5">موقع الـ IP ومزود الخدمة</th>
+                                <th class="p-3.5">الجهاز</th>
+                            </tr>
+                        </thead>
+                        <tbody id="session-logs-tbody" class="divide-y divide-[#D1D9E6]"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- التذييل (Footer) -->
+    <!-- ===================================================================== -->
+    <footer class="mt-auto border-t border-[#D1D9E6] bg-[#F4F6FA] py-4 text-xs text-slate-600">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div class="flex items-center gap-2 font-bold text-[#0B1E38]">
+                <span class="brand-title-en">SHIHAPI AUTOMOTIVE DEAL TOOL</span>
+                <span>&copy; 2026</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="footer-ip-badge" class="font-mono text-[11px] bg-[#ECEFF5] px-2.5 py-1 rounded-lg border border-[#D1D9E6]">IP: ...</span>
+                <button type="button" onclick="loadSampleData(true)" class="text-[#0B1E38] hover:underline font-extrabold">
+                    إعادة تحميل أمثلة تجريبية
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- نافذة إضافة / تعديل سيارة (Modal) -->
+    <!-- ===================================================================== -->
+    <div id="car-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#0B1E38]/75 backdrop-blur-sm p-2.5 sm:p-6">
+        <div class="min-h-full flex items-center justify-center">
+            <div class="bg-[#F4F6FA] w-full max-w-4xl rounded-3xl shadow-2xl border border-[#D1D9E6] overflow-hidden my-3">
+                <!-- رأس النافذة -->
+                <div class="px-5 py-4 bg-[#0B1E38] text-white flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <i class="ph-bold ph-car-profile text-xl text-amber-400"></i>
+                        <h2 id="modal-title" class="text-base sm:text-lg font-black">إضافة سيارة جديدة للمزاد</h2>
+                    </div>
+                    <button type="button" onclick="closeCarModal()" class="p-1.5 rounded-xl hover:bg-white/15 transition">
+                        <i class="ph-bold ph-x text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- النموذج -->
+                <form id="car-form" onsubmit="saveCar(event)" class="p-4 sm:p-6 space-y-5 max-h-[84vh] overflow-y-auto">
+                    <input type="hidden" id="car-id">
+
+                    <!-- 1. البيانات الأساسية والمزاد -->
+                    <div class="space-y-3.5">
+                        <h3 class="text-xs sm:text-sm font-black text-[#0B1E38] border-b border-[#D1D9E6] pb-2 flex items-center gap-1.5">
+                            <i class="ph-bold ph-info text-[#B47B2B]"></i>
+                            1. بيانات السيارة ومنصة المزاد والرابط
+                        </h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم السيارة والموديل وسنة الصنع *</label>
+                                <input type="text" id="f-title" required placeholder="مثال: تويوتا لاندكروزر GXR 2021"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">رقم اللوت (Lot Number) *</label>
+                                <input type="text" id="f-lot" required placeholder="مثال: 48291043"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-mono font-bold focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <!-- منصة المزاد (تشمل مزادات حكومة قطر ومزاد خارج الخليج) -->
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">منصة المزاد</label>
+                                <select id="f-platform" onchange="handlePlatformChange()"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold text-[#0B1E38] focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                                    <option value="Emirates Auction (مزاد الإمارات)">Emirates Auction (مزاد الإمارات)</option>
+                                    <option value="مزادات حكومة قطر">مزادات حكومة قطر</option>
+                                    <option value="مزاد قطر">مزاد قطر</option>
+                                    <option value="مرحبا (Marhaba)">مرحبا (Marhaba)</option>
+                                    <option value="مزاد السعودية">مزاد السعودية</option>
+                                    <option value="Copart">Copart</option>
+                                    <option value="IAAI">IAAI</option>
+                                    <option value="مزاد خارج الخليج">مزاد خارج الخليج</option>
+                                    <option value="أخرى">أخرى</option>
+                                </select>
+                            </div>
+
+                            <!-- حقل يظهر تلقائياً عند اختيار مزاد خارج الخليج أو أخرى -->
+                            <div id="custom-platform-wrapper" class="hidden sm:col-span-2 lg:col-span-2">
+                                <label class="block text-xs font-extrabold text-[#B47B2B] mb-1">اكتب اسم المزاد والدولة *</label>
+                                <input type="text" id="f-custom-platform" placeholder="مثال: مزاد كوريا (Autohub) أو مزاد كندا (Impact Auto)..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-amber-50 border-2 border-amber-400 text-sm font-bold text-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">موعد المزاد</label>
+                                <input type="datetime-local" id="f-date"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-semibold focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">حالة السيارة</label>
+                                <select id="f-status" onchange="calculateFormFinancials()"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-extrabold text-[#0B1E38] focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                                    <option value="ready">🎯 جاهز للمزايدة</option>
+                                    <option value="watching">👀 قيد المراقبة</option>
+                                    <option value="won">🏆 تم الفوز بالسيارة</option>
+                                    <option value="skipped">⏭️ تم التجاوز</option>
+                                    <option value="lost">❌ خسرت المزاد</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">تقييم الصفقة</label>
+                                <select id="f-priority"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                                    <option value="golden">⭐ صفقة ذهبية</option>
+                                    <option value="good" selected>👍 صفقة جيدة</option>
+                                    <option value="average">⚖️ صفقة متوسطة</option>
+                                </select>
+                            </div>
+
+                            <div class="sm:col-span-2 lg:col-span-3">
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">رابط السيارة على موقع المزاد (URL)</label>
+                                <div class="flex gap-2">
+                                    <input type="url" id="f-url" dir="ltr" placeholder="https://..."
+                                        class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm text-left focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                                    <button type="button" onclick="previewFormUrl()"
+                                        class="px-3.5 py-2.5 rounded-xl bg-[#ECEFF5] hover:bg-white border border-[#D1D9E6] text-xs font-extrabold text-[#0B1E38] flex items-center gap-1 transition">
+                                        <i class="ph-bold ph-arrow-square-out text-base"></i>
+                                        <span>فتح الرابط</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. مواصفات السيارة -->
+                    <div class="space-y-3.5">
+                        <h3 class="text-xs sm:text-sm font-black text-[#0B1E38] border-b border-[#D1D9E6] pb-2 flex items-center gap-1.5">
+                            <i class="ph-bold ph-wrench text-[#B47B2B]"></i>
+                            2. مواصفات السيارة والحالة الفنية
+                        </h3>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">قراءة العداد</label>
+                                <div class="flex rounded-xl overflow-hidden border border-[#D1D9E6] bg-white">
+                                    <input type="number" id="f-mileage" placeholder="مثال: 65000"
+                                        class="w-full px-3.5 py-2.5 bg-transparent text-sm font-bold focus:outline-none">
+                                    <select id="f-mileage-unit" class="px-3 bg-[#ECEFF5] text-xs font-extrabold border-r border-[#D1D9E6] focus:outline-none">
+                                        <option value="كم">كم (KM)</option>
+                                        <option value="ميل">ميل (Miles)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-2">
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">رقم الشاسيه (VIN)</label>
+                                <input type="text" id="f-vin" dir="ltr" maxlength="17" placeholder="17 حرف ورقم"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-mono uppercase text-left focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">المحرك وناقل الحركة</label>
+                                <input type="text" id="f-engine" placeholder="مثال: 6 سلندر 4.0L - أوتوماتيك - 4WD"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">حالة السيارة / الضرر</label>
+                                <input type="text" id="f-damage" placeholder="مثال: تعمل وتسير - صبغ رفرف أمامي"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm focus:ring-2 focus:ring-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <div class="sm:col-span-2 lg:col-span-4">
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">المواصفات التفصيلية وملاحظات الفحص</label>
+                                <textarea id="f-specs" rows="2" placeholder="فتحة سقف، جلد، شاشة، كاميرا 360، الإيرباقات سليمة..."
+                                    class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D1D9E6] text-sm focus:ring-2 focus:ring-[#0B1E38] focus:outline-none"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. الحاسبة المالية للسيارة -->
+                    <div class="space-y-3.5 bg-[#ECEFF5] p-4 rounded-2xl border border-[#D1D9E6]">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D9E6] pb-2">
+                            <h3 class="text-xs sm:text-sm font-black text-[#0B1E38] flex items-center gap-1.5">
+                                <i class="ph-bold ph-calculator text-emerald-700"></i>
+                                3. الحاسبة المالية (أقصى مزايدة، الضريبة، والربح المتوقع)
+                            </h3>
+                            <label class="flex items-center gap-2 text-xs font-extrabold text-[#0B1E38] bg-white px-3 py-1.5 rounded-xl border border-[#D1D9E6] cursor-pointer">
+                                <input type="checkbox" id="f-use-emirates-rules" onchange="calculateFormFinancials()" class="rounded text-[#0B1E38]">
+                                <span>تطبيق رسوم وضريبة مزاد الإمارات تلقائياً (شرائح + 100 تحميل + 5% VAT)</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            <div>
+                                <label class="block text-xs font-extrabold text-[#0B1E38] mb-1">أقصى سعر للمزايدة (قبل الضريبة) *</label>
+                                <input type="number" step="any" id="f-max-bid" required oninput="calculateFormFinancials()" placeholder="0"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#0B1E38] text-base font-black text-[#0B1E38] focus:outline-none">
+                            </div>
+
+                            <div id="manual-tax-box">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">نسبة الضريبة (%)</label>
+                                <input type="number" step="any" id="f-tax-rate" value="5" oninput="calculateFormFinancials()"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold">
+                            </div>
+
+                            <div id="manual-fees-box">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">رسوم المزاد الإدارية / العمولة</label>
+                                <input type="number" step="any" id="f-auction-fees" value="0" oninput="calculateFormFinancials()"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">مصاريف متوقعة (شحن / إصلاح / تسجيل)</label>
+                                <input type="number" step="any" id="f-extra-costs" value="0" oninput="calculateFormFinancials()"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-emerald-800 mb-1">سعر البيع المتوقع في السوق *</label>
+                                <input type="number" step="any" id="f-resale-price" required oninput="calculateFormFinancials()" placeholder="0"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-emerald-700 text-base font-black text-emerald-800 focus:outline-none">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-[#B47B2B] mb-1">السعر الفعلي المدفوع بعد الضريبة (اختياري)</label>
+                                <input type="number" step="any" id="f-actual-paid" oninput="calculateFormFinancials()" placeholder="يُملأ بعد الفوز"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-400 text-sm font-extrabold text-[#0B1E38]">
+                            </div>
+                        </div>
+
+                        <!-- ملخص الحساب الفوري -->
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
+                            <div class="bg-white p-3 rounded-xl border border-[#D1D9E6]">
+                                <span class="text-[11px] font-bold text-slate-500 block">أقصى مزايدة شاملة الضريبة</span>
+                                <span id="calc-max-after-tax" class="text-sm sm:text-base font-black text-[#0B1E38] mt-0.5 block">0</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-[#D1D9E6]">
+                                <span class="text-[11px] font-bold text-slate-500 block">إجمالي التكلفة الكلية</span>
+                                <span id="calc-total-cost" class="text-sm sm:text-base font-black text-[#0B1E38] mt-0.5 block">0</span>
+                            </div>
+                            <div id="calc-profit-box" class="bg-emerald-700/10 p-3 rounded-xl border border-emerald-700/30">
+                                <span id="calc-profit-label" class="text-[11px] font-bold text-emerald-900 block">الربح المتوقع عند أقصى مزايدة</span>
+                                <span id="calc-net-profit" class="text-sm sm:text-base font-black text-emerald-800 mt-0.5 block">0</span>
+                            </div>
+                            <div class="bg-white p-3 rounded-xl border border-[#D1D9E6]">
+                                <span class="text-[11px] font-bold text-slate-500 block">العائد على الاستثمار (ROI)</span>
+                                <span id="calc-roi" class="text-sm sm:text-base font-black text-[#163258] mt-0.5 block">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- أزرار الحفظ -->
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-[#D1D9E6]">
+                        <button type="button" onclick="closeCarModal()" class="px-5 py-2.5 rounded-xl bg-[#ECEFF5] hover:bg-white border border-[#D1D9E6] text-xs sm:text-sm font-extrabold text-slate-700 transition">
+                            إلغاء
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs sm:text-sm font-extrabold shadow-lg flex items-center gap-2 transition">
+                            <i class="ph-bold ph-floppy-disk text-lg text-amber-400"></i>
+                            <span>حفظ بيانات السيارة</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- نافذة تخصيص وتغيير شعار الشركة -->
+    <!-- ===================================================================== -->
+    <div id="logo-modal" class="fixed inset-0 z-50 hidden bg-[#0B1E38]/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#F4F6FA] max-w-md w-full rounded-3xl border border-[#D1D9E6] shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-[#0B1E38] text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="ph-bold ph-image-square text-xl text-amber-400"></i>
+                    <h3 class="text-base font-black">تغيير شعار الشركة</h3>
+                </div>
+                <button type="button" onclick="closeLogoModal()" class="p-1.5 rounded-xl hover:bg-white/15 transition">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <!-- معاينة الشعار الحالي -->
+                <div class="flex flex-col items-center justify-center bg-[#ECEFF5] p-4 rounded-2xl border border-[#D1D9E6] space-y-2">
+                    <div id="logo-modal-preview" class="w-24 h-24 rounded-2xl bg-white border border-[#D1D9E6] p-2 flex items-center justify-center shadow-sm overflow-hidden"></div>
+                    <span class="text-[11px] font-bold text-slate-600 text-center">معاينة الشعار (يُطبق تلقائياً على الموقع والعلامة المائية وتقرير الـ PDF)</span>
+                </div>
+
+                <!-- رفع ملف الشعار من الجهاز -->
+                <div>
+                    <label class="w-full py-3 px-4 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer shadow transition">
+                        <i class="ph-bold ph-upload-simple text-lg text-amber-400"></i>
+                        <span>رفع صورة الشعار من جهازك (PNG / JPG / SVG)</span>
+                        <input type="file" id="logo-file-input" accept="image/*" class="hidden" onchange="handleLogoFileUpload(event)">
+                    </label>
+                </div>
+
+                <!-- أو إدخال رابط مباشر للشعار -->
+                <div class="space-y-1.5">
+                    <label for="logo-url-input" class="block text-xs font-extrabold text-slate-700">أو أدخل رابط الشعار المباشر / اسم الملف على GitHub:</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="logo-url-input" dir="ltr" placeholder="https://... أو ./logo.png"
+                            class="flex-1 px-3 py-2 rounded-xl bg-white border border-[#D1D9E6] text-xs font-mono text-left focus:outline-none focus:ring-2 focus:ring-[#0B1E38]">
+                        <button type="button" onclick="applyLogoFromUrl()"
+                            class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
+                            تطبيق
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-3 border-t border-[#D1D9E6]">
+                    <button type="button" onclick="resetDefaultLogo()" class="text-xs font-extrabold text-rose-700 hover:underline flex items-center gap-1">
+                        <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                        <span>استعادة الشعار الافتراضي</span>
+                    </button>
+                    <button type="button" onclick="closeLogoModal()" class="px-4 py-2 rounded-xl bg-[#ECEFF5] hover:bg-white border border-[#D1D9E6] text-xs font-extrabold text-[#0B1E38]">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- نافذة التأكيد المخصصة -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-[#0B1E38]/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#F4F6FA] max-w-md w-full rounded-2xl p-6 border border-[#D1D9E6] shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-rose-700">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center">
+                    <i class="ph-bold ph-warning text-2xl"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-black text-[#0B1E38]">تأكيد الإجراء</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-700 font-semibold leading-relaxed">
+                هل أنت متأكد من تنفيذ هذا الإجراء؟
+            </p>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-[#ECEFF5] hover:bg-white border border-[#D1D9E6] text-sm font-extrabold text-slate-700">
+                    إلغاء
+                </button>
+                <button type="button" id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-extrabold shadow">
+                    نعم، تأكيد
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- نافذة معاينة وتصدير تقرير PDF الحي -->
+    <!-- ===================================================================== -->
+    <div id="pdf-preview-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#0B1E38]/85 backdrop-blur-sm p-2 sm:p-6">
+        <div class="max-w-[1160px] mx-auto space-y-3 my-2">
+            <!-- شريط أدوات المعاينة والتحميل (لا يظهر في الطباعة) -->
+            <div class="bg-[#0B1E38] text-white px-4 sm:px-6 py-3.5 rounded-2xl shadow-2xl border border-white/15 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-rose-600/20 border border-rose-400/40 flex items-center justify-center text-rose-300">
+                        <i class="ph-fill ph-file-pdf text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-black">معاينة تقرير PDF الرسمي - SHIHAPI</h3>
+                        <p id="pdf-status-text" class="text-[11px] text-amber-300 font-semibold">جاري تجهيز التقرير للتحميل التلقائي...</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="pdf-download-btn" onclick="triggerHtml2PdfDownload()"
+                        class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg transition">
+                        <i class="ph-bold ph-download-simple text-base"></i>
+                        <span>تحميل ملف PDF الآن</span>
+                    </button>
+                    <button type="button" onclick="window.print()"
+                        class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-lg transition">
+                        <i class="ph-bold ph-printer text-base"></i>
+                        <span>طباعة / حفظ كـ PDF مباشر</span>
+                    </button>
+                    <button type="button" onclick="closePdfPreviewModal()"
+                        class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1 transition">
+                        <i class="ph-bold ph-x text-base"></i>
+                        <span>إغلاق</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ورقة التقرير المرئية A4 Landscape (#pdfReportSheet) -->
+            <div class="overflow-x-auto pb-4">
+                <div id="pdfReportSheet" dir="rtl"
+                    class="w-[1080px] mx-auto bg-[#F4F6FA] text-[#0B1E38] p-6 rounded-2xl border-2 border-[#0B1E38] shadow-2xl relative overflow-hidden">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- البرمجة المنطقية الشاملة للتطبيق (JavaScript) -->
+    <!-- ===================================================================== -->
+    <script>
+        const STORAGE_CARS_KEY = 'shihapi_cars_v2';
+        const STORAGE_SETTINGS_KEY = 'shihapi_settings_v2';
+        const STORAGE_LOGS_KEY = 'shihapi_session_logs_v2';
+        const STORAGE_LOGO_KEY = 'shihapi_custom_logo_v1';
+
+        let cars = [];
+        let sessionLogs = [];
+        let currentSessionId = null;
+        let customLogoSrc = '';
+
+        let settings = {
+            currency: 'AED',
+            viewMode: 'cards',
+            watermark: true
+        };
+
+        // الـ 8 عملات المطلوبة بالكامل
+        const currencyConfig = {
+            AED: { symbol: 'AED', nameAr: 'درهم إماراتي' },
+            QAR: { symbol: 'QAR', nameAr: 'ريال قطري' },
+            SAR: { symbol: 'SAR', nameAr: 'ريال سعودي' },
+            EGP: { symbol: 'EGP', nameAr: 'جنيه مصري' },
+            USD: { symbol: 'USD', nameAr: 'دولار أمريكي' },
+            KRW: { symbol: 'KRW', nameAr: 'وون كوري' },
+            JPY: { symbol: 'JPY', nameAr: 'ين ياباني' },
+            CAD: { symbol: 'CAD', nameAr: 'دولار كندي' }
+        };
+
+        // شرائح الرسوم الإدارية الرسمية لمزاد الإمارات (Emirates Auction)
+        const EMIRATES_TIERS = [
+            { min: 0, max: 500, fee: 200, isPercent: false, label: 'حتى 500 AED' },
+            { min: 501, max: 1000, fee: 350, isPercent: false, label: '501 - 1,000 AED' },
+            { min: 1001, max: 5000, fee: 700, isPercent: false, label: '1,001 - 5,000 AED' },
+            { min: 5001, max: 10000, fee: 750, isPercent: false, label: '5,001 - 10,000 AED' },
+            { min: 10001, max: 20000, fee: 900, isPercent: false, label: '10,001 - 20,000 AED' },
+            { min: 20001, max: 40000, fee: 1050, isPercent: false, label: '20,001 - 40,000 AED' },
+            { min: 40001, max: 60000, fee: 1300, isPercent: false, label: '40,001 - 60,000 AED' },
+            { min: 60001, max: 100000, fee: 1450, isPercent: false, label: '60,001 - 100,000 AED' },
+            { min: 100001, max: 150000, fee: 1500, isPercent: false, label: '100,001 - 150,000 AED' },
+            { min: 150001, max: Infinity, fee: 0.01, isPercent: true, label: '150,001 AED فأكثر (1%)' }
+        ];
+
+        const statusConfig = {
+            ready: { label: 'جاهز للمزايدة', badge: 'bg-[#0B1E38] text-white border-[#0B1E38]', icon: 'ph-gavel' },
+            watching: { label: 'قيد المراقبة', badge: 'bg-amber-100 text-amber-900 border-amber-300', icon: 'ph-eye' },
+            won: { label: 'تم الفوز', badge: 'bg-emerald-100 text-emerald-900 border-emerald-300', icon: 'ph-trophy' },
+            skipped: { label: 'تم التجاوز', badge: 'bg-slate-200 text-slate-700 border-slate-300', icon: 'ph-skip-forward' },
+            lost: { label: 'خسرت المزاد', badge: 'bg-rose-100 text-rose-900 border-rose-300', icon: 'ph-x-circle' }
+        };
+
+        const priorityConfig = {
+            golden: { label: 'صفقة ذهبية ⭐', color: 'text-[#B47B2B]' },
+            good: { label: 'صفقة جيدة 👍', color: 'text-[#0B1E38]' },
+            average: { label: 'متوسطة ⚖️', color: 'text-slate-500' }
+        };
+
+        // =====================================================================
+        // التهيئة عند فتح التطبيق
+        // =====================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCustomLogo();
+            renderBrandLogo();
+            buildDiagonalWatermark();
+            loadSettings();
+            loadCars();
+            initSessionTracking();
+            renderEmiratesTiersTable();
+            calculatePurchasingPower();
+            setupEventListeners();
+            renderApp();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('currency-select').addEventListener('change', (e) => {
+                settings.currency = e.target.value;
+                saveSettings();
+                calculatePurchasingPower();
+                calculateFormFinancials();
+                renderApp();
+            });
+
+            // قائمة التصدير
+            const expBtn = document.getElementById('export-menu-btn');
+            const expDrop = document.getElementById('export-menu-dropdown');
+            expBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                expDrop.classList.toggle('hidden');
+            });
+            document.addEventListener('click', () => expDrop.classList.add('hidden'));
+
+            // البحث والفلاتر
+            document.getElementById('search-input').addEventListener('input', renderCars);
+            document.getElementById('filter-status').addEventListener('change', renderCars);
+            document.getElementById('filter-platform').addEventListener('change', renderCars);
+            document.getElementById('sort-by').addEventListener('change', renderCars);
+
+            // تسجيل وقت الخروج تلقائياً عند إغلاق الصفحة أو التحديث
+            window.addEventListener('pagehide', recordLogoutTime);
+            window.addEventListener('beforeunload', recordLogoutTime);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') {
+                    recordLogoutTime();
+                }
+            });
+        }
+
+        // =====================================================================
+        // إدارة وتخصيص شعار الشركة (Header + Watermark + PDF)
+        // =====================================================================
+        const DEFAULT_LOGO_SVG = `
+            <svg viewBox="0 0 375 375" preserveAspectRatio="xMidYMid meet" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="SHIHAPI Logo">
+                <path d="M58 101L218 33L311 89V165L285 150V103L218 63L58 136V101Z" fill="#0B1E38"/>
+                <path d="M215 81L270 114V141L191 95L215 81Z" fill="#0B1E38"/>
+                <path d="M58 152L124 192L191 118L311 190V217L198 150L132 232L58 188V152Z" fill="#0B1E38"/>
+                <path d="M58 217L84 232V256L153 298L256 258L162 202L204 174L311 238V282L153 342L58 285V217Z" fill="#0B1E38"/>
+            </svg>
+        `;
+
+        function loadCustomLogo() {
+            try {
+                customLogoSrc = localStorage.getItem(STORAGE_LOGO_KEY) || '';
+            } catch (e) {
+                customLogoSrc = '';
+            }
+        }
+
+        function getLogoMarkup(imgClass = 'w-full h-full object-contain', inlineStyle = '') {
+            if (customLogoSrc) {
+                return `<img src="${escapeHTML(customLogoSrc)}" alt="Company Logo" class="${imgClass}" style="${inlineStyle}">`;
+            }
+            if (inlineStyle) {
+                return `<div style="${inlineStyle} display:flex; align-items:center; justify-content:center;">${DEFAULT_LOGO_SVG}</div>`;
+            }
+            return `<div class="${imgClass} flex items-center justify-center">${DEFAULT_LOGO_SVG}</div>`;
+        }
+
+        function renderBrandLogo() {
+            const headerBox = document.getElementById('header-logo-container');
+            if (headerBox) {
+                headerBox.innerHTML = getLogoMarkup('w-full h-full object-contain rounded-xl');
+            }
+            const previewBox = document.getElementById('logo-modal-preview');
+            if (previewBox) {
+                previewBox.innerHTML = getLogoMarkup('w-full h-full object-contain rounded-xl');
+            }
+        }
+
+        function openLogoModal() {
+            renderBrandLogo();
+            const urlInput = document.getElementById('logo-url-input');
+            if (urlInput) {
+                urlInput.value = customLogoSrc && !customLogoSrc.startsWith('data:') ? customLogoSrc : '';
+            }
+            document.getElementById('logo-modal').classList.remove('hidden');
+        }
+
+        function closeLogoModal() {
+            document.getElementById('logo-modal').classList.add('hidden');
+        }
+
+        function saveAndRefreshLogo(newSrc, message) {
+            customLogoSrc = newSrc;
+            try {
+                if (customLogoSrc) {
+                    localStorage.setItem(STORAGE_LOGO_KEY, customLogoSrc);
+                } else {
+                    localStorage.removeItem(STORAGE_LOGO_KEY);
+                }
+            } catch (e) {
+                showToast('حجم صورة الشعار كبير جداً، اختر صورة أصغر حجماً', 'error');
+                return;
+            }
+            renderBrandLogo();
+            buildDiagonalWatermark();
+            showToast(message, 'success');
+        }
+
+        function handleLogoFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const rawResult = e.target.result;
+                if (file.type === 'image/svg+xml') {
+                    saveAndRefreshLogo(rawResult, 'تم تحديث شعار الشركة بنجاح!');
+                    event.target.value = '';
+                    return;
+                }
+
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 320;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    const optimizedDataUrl = canvas.toDataURL('image/png');
+                    saveAndRefreshLogo(optimizedDataUrl, 'تم رفع وتحديث شعار الشركة بنجاح!');
+                };
+                img.onerror = () => showToast('تعذر قراءة ملف الصورة المختار', 'error');
+                img.src = rawResult;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function applyLogoFromUrl() {
+            const val = document.getElementById('logo-url-input').value.trim();
+            if (!val) {
+                showToast('يرجى إدخال رابط الصورة أو اسم الملف أولاً', 'error');
+                return;
+            }
+            saveAndRefreshLogo(val, 'تم تحديث رابط شعار الشركة بنجاح!');
+        }
+
+        function resetDefaultLogo() {
+            document.getElementById('logo-url-input').value = '';
+            saveAndRefreshLogo('', 'تمت استعادة الشعار الافتراضي');
+        }
+
+        // =====================================================================
+        // بناء العلامة المائية المدمجة بالشعار واسم الشركة
+        // =====================================================================
+        function buildDiagonalWatermark() {
+            const container = document.getElementById('anti-screenshot-watermark');
+            const logoHtml = getLogoMarkup('w-14 h-14 sm:w-16 sm:h-16 shrink-0 object-contain');
+            const tile = `
+                <div class="flex items-center gap-4 rotate-[-24deg] select-none whitespace-nowrap px-10 py-12">
+                    ${logoHtml}
+                    <span class="brand-title-en text-sm sm:text-base font-black text-[#0B1E38] tracking-widest">
+                        SHIHAPI AUTOMOTIVE DEAL TOOL
+                    </span>
+                </div>
+            `;
+            let gridHTML = '<div class="w-[155vw] h-[155vh] -mr-[27vw] -mt-[18vh] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10 items-center justify-items-center">';
+            for (let i = 0; i < 18; i++) {
+                gridHTML += tile;
+            }
+            gridHTML += '</div>';
+            container.innerHTML = gridHTML;
+        }
+
+        function toggleWatermark() {
+            settings.watermark = !settings.watermark;
+            saveSettings();
+            applyWatermarkState();
+            showToast(settings.watermark ? 'تم تفعيل العلامة المائية للشاشة' : 'تم إخفاء العلامة المائية', 'info');
+        }
+
+        function applyWatermarkState() {
+            const wm = document.getElementById('anti-screenshot-watermark');
+            const icon = document.getElementById('watermark-icon');
+            if (settings.watermark) {
+                wm.style.opacity = '0.045';
+                icon.className = 'ph-fill ph-shield-check text-base text-emerald-700';
+            } else {
+                wm.style.opacity = '0';
+                icon.className = 'ph-bold ph-shield-slash text-base text-slate-400';
+            }
+        }
+
+        // =====================================================================
+        // التنقل بين التبويبات الرئيسية
+        // =====================================================================
+        function switchMainTab(tabName) {
+            const tabs = ['cars', 'calculator', 'logs'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`tab-panel-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 bg-[#0B1E38] text-white shadow-sm whitespace-nowrap transition';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 bg-[#ECEFF5] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] whitespace-nowrap transition';
+                }
+            });
+            if (tabName === 'logs') renderSessionLogs();
+        }
+
+        // =====================================================================
+        // نظام تسجيل الدخول والخروج وعنوان الـ IP وموقعه تلقائياً
+        // =====================================================================
+        function formatDateTimeFull(isoStr) {
+            if (!isoStr) return 'نشطة الآن...';
+            const d = new Date(isoStr);
+            return d.toLocaleString('ar-EG', {
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+
+        function detectDeviceAndBrowser() {
+            const ua = navigator.userAgent;
+            let device = /Mobi|Android|iPhone|iPad/i.test(ua) ? 'موبايل / تابلت' : 'لابتوب / كمبيوتر';
+            let browser = 'متصفح ويب';
+            if (ua.includes('Edg')) browser = 'Edge';
+            else if (ua.includes('Chrome')) browser = 'Chrome';
+            else if (ua.includes('Safari')) browser = 'Safari';
+            else if (ua.includes('Firefox')) browser = 'Firefox';
+            return `${device} (${browser})`;
+        }
+
+        async function initSessionTracking() {
+            try {
+                const saved = localStorage.getItem(STORAGE_LOGS_KEY);
+                sessionLogs = saved ? JSON.parse(saved) : [];
+            } catch (e) {
+                sessionLogs = [];
+            }
+
+            sessionLogs.forEach(log => {
+                if (!log.logoutTime) {
+                    log.logoutTime = log.lastHeartbeat || log.loginTime;
+                }
+            });
+
+            const nowIso = new Date().toISOString();
+            currentSessionId = 'sess-' + Date.now();
+            const deviceStr = detectDeviceAndBrowser();
+
+            const newSession = {
+                id: currentSessionId,
+                loginTime: nowIso,
+                logoutTime: null,
+                lastHeartbeat: nowIso,
+                ip: 'جاري الجلب...',
+                location: 'جاري تحديد الموقع...',
+                isp: '',
+                coords: '',
+                device: deviceStr
+            };
+
+            sessionLogs.unshift(newSession);
+            if (sessionLogs.length > 100) sessionLogs = sessionLogs.slice(0, 100);
+            saveLogsToStorage();
+            updateLiveSessionUI(newSession);
+            renderSessionLogs();
+
+            setInterval(() => {
+                const active = sessionLogs.find(s => s.id === currentSessionId);
+                if (active) {
+                    active.lastHeartbeat = new Date().toISOString();
+                    saveLogsToStorage();
+                }
+            }, 15000);
+
+            await fetchVisitorIPAndLocation(newSession);
+        }
+
+        async function fetchVisitorIPAndLocation(sessionObj) {
+            try {
+                const res = await fetch('https://ipwho.is/');
+                const data = await res.json();
+                if (data && data.success) {
+                    sessionObj.ip = data.ip || 'غير متاح';
+                    sessionObj.location = [data.city, data.region, data.country].filter(Boolean).join('، ') || 'غير محدد';
+                    sessionObj.isp = data.connection?.isp || data.connection?.org || '';
+                    sessionObj.coords = (data.latitude && data.longitude) ? `${data.latitude.toFixed(4)}, ${data.longitude.toFixed(4)}` : '';
+                    saveLogsToStorage();
+                    updateLiveSessionUI(sessionObj);
+                    renderSessionLogs();
+                    return;
+                }
+            } catch (e) { /* الانتقال للمزود البديل */ }
+
+            try {
+                const res2 = await fetch('https://ipapi.co/json/');
+                const data2 = await res2.json();
+                if (data2 && data2.ip) {
+                    sessionObj.ip = data2.ip;
+                    sessionObj.location = [data2.city, data2.region, data2.country_name].filter(Boolean).join('، ');
+                    sessionObj.isp = data2.org || '';
+                    sessionObj.coords = (data2.latitude && data2.longitude) ? `${data2.latitude}, ${data2.longitude}` : '';
+                    saveLogsToStorage();
+                    updateLiveSessionUI(sessionObj);
+                    renderSessionLogs();
+                    return;
+                }
+            } catch (e) { /* الانتقال للمزود الثالث */ }
+
+            try {
+                const res3 = await fetch('https://api.ipify.org?format=json');
+                const data3 = await res3.json();
+                sessionObj.ip = data3.ip || 'غير متاح';
+                sessionObj.location = 'تم تحديد الـ IP (الموقع محمي)';
+            } catch (e) {
+                sessionObj.ip = 'غير متصل بالإنترنت';
+                sessionObj.location = 'وضع عدم الاتصال (Offline)';
+            }
+
+            saveLogsToStorage();
+            updateLiveSessionUI(sessionObj);
+            renderSessionLogs();
+        }
+
+        function recordLogoutTime() {
+            if (!currentSessionId) return;
+            const active = sessionLogs.find(s => s.id === currentSessionId);
+            if (active) {
+                active.logoutTime = new Date().toISOString();
+                saveLogsToStorage();
+            }
+        }
+
+        function saveLogsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_LOGS_KEY, JSON.stringify(sessionLogs));
+            } catch (e) { console.error(e); }
+        }
+
+        function updateLiveSessionUI(sess) {
+            document.getElementById('live-login-time').textContent = `وقت الدخول: ${formatDateTimeFull(sess.loginTime)}`;
+            document.getElementById('live-ip-number').textContent = sess.ip;
+            document.getElementById('live-isp-name').textContent = sess.isp || 'مزود الخدمة';
+            document.getElementById('live-ip-location').textContent = sess.location;
+            document.getElementById('live-ip-coords').textContent = sess.coords ? `GPS: ${sess.coords}` : '';
+            document.getElementById('live-device-info').textContent = sess.device;
+            document.getElementById('footer-ip-badge').textContent = `IP: ${sess.ip} | ${sess.location}`;
+        }
+
+        function calcDurationText(startIso, endIso) {
+            if (!startIso) return '—';
+            const start = new Date(startIso).getTime();
+            const end = endIso ? new Date(endIso).getTime() : Date.now();
+            const diffSec = Math.max(0, Math.floor((end - start) / 1000));
+            const mins = Math.floor(diffSec / 60);
+            const secs = diffSec % 60;
+            if (mins >= 60) {
+                const hrs = Math.floor(mins / 60);
+                return `${hrs} س و ${mins % 60} د`;
+            }
+            return `${mins} د و ${secs} ث`;
+        }
+
+        function renderSessionLogs() {
+            const tbody = document.getElementById('session-logs-tbody');
+            if (!tbody) return;
+
+            tbody.innerHTML = sessionLogs.map((log, idx) => {
+                const isCurrent = log.id === currentSessionId;
+                return `
+                <tr class="${isCurrent ? 'bg-emerald-50/70 font-bold' : 'hover:bg-[#ECEFF5]/60'}">
+                    <td class="p-3.5 font-mono text-xs">${sessionLogs.length - idx}</td>
+                    <td class="p-3.5 whitespace-nowrap text-xs font-bold text-[#0B1E38]">${formatDateTimeFull(log.loginTime)}</td>
+                    <td class="p-3.5 whitespace-nowrap text-xs">
+                        ${isCurrent
+                            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-700 text-white text-[11px] font-extrabold">جلسة نشطة حالياً</span>'
+                            : `<span class="text-slate-600 font-semibold">${formatDateTimeFull(log.logoutTime)}</span>`
+                        }
+                    </td>
+                    <td class="p-3.5 whitespace-nowrap text-xs font-semibold text-slate-600">${calcDurationText(log.loginTime, isCurrent ? null : log.logoutTime)}</td>
+                    <td class="p-3.5 whitespace-nowrap font-mono text-xs font-extrabold text-[#0B1E38]" dir="ltr">${escapeHTML(log.ip)}</td>
+                    <td class="p-3.5 text-xs font-bold text-slate-700">
+                        <div>${escapeHTML(log.location)}</div>
+                        ${log.isp ? `<div class="text-[10px] text-slate-500 font-normal">${escapeHTML(log.isp)}</div>` : ''}
+                    </td>
+                    <td class="p-3.5 whitespace-nowrap text-xs text-slate-600">${escapeHTML(log.device)}</td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // حاسبة القوة الشرائية الحقيقية (Emirates Auction + General)
+        // =====================================================================
+        function getEmiratesAdminFee(bidPrice) {
+            const price = Math.max(0, Number(bidPrice) || 0);
+            for (const tier of EMIRATES_TIERS) {
+                if (price <= tier.max) {
+                    const fee = tier.isPercent ? (price * tier.fee) : tier.fee;
+                    return { fee, tier };
+                }
+            }
+            const last = EMIRATES_TIERS[EMIRATES_TIERS.length - 1];
+            return { fee: price * last.fee, tier: last };
+        }
+
+        function computeEmiratesTotalOutOfPocket(bidPrice, vatScope = 'bid_only') {
+            const bid = Math.max(0, Number(bidPrice) || 0);
+            const { fee: adminFee, tier } = getEmiratesAdminFee(bid);
+            const loadingFee = 100;
+            const vatAmount = vatScope === 'bid_and_fees'
+                ? (bid + adminFee + loadingFee) * 0.05
+                : bid * 0.05;
+            const totalPayable = bid + adminFee + loadingFee + vatAmount;
+            return { bid, adminFee, loadingFee, vatAmount, totalPayable, tier };
+        }
+
+        function solveMaxEmiratesBid(totalBudget, vatScope = 'bid_only') {
+            const budget = Math.max(0, Number(totalBudget) || 0);
+            if (budget <= 300) {
+                return computeEmiratesTotalOutOfPocket(0, vatScope);
+            }
+
+            let bestBid = 0;
+            for (const tier of EMIRATES_TIERS) {
+                let candidateBid = 0;
+                if (!tier.isPercent) {
+                    if (vatScope === 'bid_and_fees') {
+                        candidateBid = (budget / 1.05) - tier.fee - 100;
+                    } else {
+                        candidateBid = (budget - tier.fee - 100) / 1.05;
+                    }
+                } else {
+                    if (vatScope === 'bid_and_fees') {
+                        candidateBid = ((budget / 1.05) - 100) / 1.01;
+                    } else {
+                        candidateBid = (budget - 100) / 1.06;
+                    }
+                }
+
+                const clampedBid = Math.min(candidateBid, tier.max);
+                if (clampedBid >= tier.min || (tier.min === 0 && clampedBid >= 0)) {
+                    const check = computeEmiratesTotalOutOfPocket(clampedBid, vatScope);
+                    if (check.totalPayable <= budget + 0.001 && clampedBid > bestBid) {
+                        bestBid = clampedBid;
+                    }
+                }
+            }
+
+            bestBid = Math.floor(bestBid * 100) / 100;
+            return computeEmiratesTotalOutOfPocket(bestBid, vatScope);
+        }
+
+        function togglePPMode() {
+            const mode = document.getElementById('pp-mode').value;
+            const uaeVatBox = document.getElementById('pp-uae-vat-mode-box');
+            const customFields = document.getElementById('pp-custom-fields');
+
+            if (mode === 'emirates') {
+                uaeVatBox.classList.remove('hidden');
+                customFields.classList.add('hidden');
+                customFields.classList.remove('grid');
+            } else {
+                uaeVatBox.classList.add('hidden');
+                customFields.classList.remove('hidden');
+                customFields.classList.add('grid');
+            }
+            calculatePurchasingPower();
+        }
+
+        function setQuickBudget(val) {
+            document.getElementById('pp-total-budget').value = val;
+            calculatePurchasingPower();
+        }
+
+        let lastCalculatedPPBid = 0;
+
+        function calculatePurchasingPower() {
+            const mode = document.getElementById('pp-mode').value;
+            const budget = Math.max(0, Number(document.getElementById('pp-total-budget').value) || 0);
+            const curSym = mode === 'emirates' ? 'AED' : (currencyConfig[settings.currency]?.symbol || 'AED');
+            document.getElementById('pp-currency-badge').textContent = curSym;
+
+            let result;
+            if (mode === 'emirates') {
+                const vatScope = document.getElementById('pp-uae-vat-scope').value;
+                result = solveMaxEmiratesBid(budget, vatScope);
+                renderEmiratesTiersTable(result.tier?.label);
+            } else {
+                const taxPct = (Number(document.getElementById('pp-custom-tax').value) || 0) / 100;
+                const feePct = (Number(document.getElementById('pp-custom-pct').value) || 0) / 100;
+                const fixedFee = Number(document.getElementById('pp-custom-fixed').value) || 0;
+                const maxBid = Math.max(0, Math.floor(((budget - fixedFee) / (1 + taxPct + feePct)) * 100) / 100);
+                const adminFee = maxBid * feePct;
+                const vatAmount = maxBid * taxPct;
+                result = {
+                    bid: maxBid,
+                    adminFee,
+                    loadingFee: fixedFee,
+                    vatAmount,
+                    totalPayable: maxBid + adminFee + fixedFee + vatAmount,
+                    tier: { label: 'مخصص' }
+                };
+            }
+
+            lastCalculatedPPBid = Math.floor(result.bid);
+            const safeBid100 = Math.floor(result.bid / 100) * 100;
+            const remaining = Math.max(0, budget - result.totalPayable);
+
+            document.getElementById('pp-max-bid-exact').textContent = `${result.bid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curSym}`;
+            document.getElementById('pp-max-bid-safe').textContent = `${safeBid100.toLocaleString('en-US')} ${curSym}`;
+            document.getElementById('pp-remaining-buffer').textContent = `المتبقي بعد السداد: ${remaining.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curSym}`;
+
+            document.getElementById('pp-break-bid').textContent = `${result.bid.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curSym}`;
+            document.getElementById('pp-break-tier-label').textContent = result.tier ? `(${result.tier.label})` : '';
+            document.getElementById('pp-break-admin').textContent = `${result.adminFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curSym}`;
+            document.getElementById('pp-break-loading').textContent = `${result.loadingFee.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curSym}`;
+            document.getElementById('pp-break-vat').textContent = `${result.vatAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curSym}`;
+            document.getElementById('pp-break-total').textContent = `${result.totalPayable.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curSym}`;
+        }
+
+        function renderEmiratesTiersTable(activeTierLabel = '') {
+            const tbody = document.getElementById('emirates-tiers-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = EMIRATES_TIERS.map(t => {
+                const isActive = t.label === activeTierLabel;
+                return `
+                <tr class="${isActive ? 'bg-amber-200/80 font-black text-[#0B1E38]' : 'text-slate-700 font-semibold'}">
+                    <td class="p-2.5">${t.label}</td>
+                    <td class="p-2.5 font-mono">${t.isPercent ? '1% من سعر البيع' : `${t.fee.toLocaleString()} AED`}</td>
+                </tr>
+                `;
+            }).join('');
+        }
+
+        function createCarFromPurchasingPower() {
+            const mode = document.getElementById('pp-mode').value;
+            openCarModal();
+            if (mode === 'emirates') {
+                document.getElementById('f-platform').value = 'Emirates Auction (مزاد الإمارات)';
+                document.getElementById('f-use-emirates-rules').checked = true;
+            }
+            document.getElementById('f-max-bid').value = lastCalculatedPPBid;
+            handlePlatformChange();
+            calculateFormFinancials();
+            showToast('تم نقل أقصى سعر مزايدة إلى نموذج إضافة السيارة', 'success');
+        }
+
+        // =====================================================================
+        // إدارة السيارات والحسابات المالية
+        // =====================================================================
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem(STORAGE_SETTINGS_KEY);
+                if (saved) settings = { ...settings, ...JSON.parse(saved) };
+            } catch (e) { console.error(e); }
+            document.getElementById('currency-select').value = settings.currency;
+            applyWatermarkState();
+            updateViewButtons();
+        }
+
+        function saveSettings() {
+            localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+        }
+
+        function loadCars() {
+            try {
+                const saved = localStorage.getItem(STORAGE_CARS_KEY);
+                if (saved !== null) {
+                    cars = JSON.parse(saved);
+                } else {
+                    loadSampleData(false);
+                }
+            } catch (e) {
+                cars = [];
+            }
+        }
+
+        function saveCarsToStorage() {
+            localStorage.setItem(STORAGE_CARS_KEY, JSON.stringify(cars));
+        }
+
+        function loadSampleData(notify = true) {
+            const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+            const nextWeek = new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 16);
+
+            cars = [
+                {
+                    id: 'shihapi-1',
+                    title: 'تويوتا لاندكروزر GXR V6 2021',
+                    lot: '749201',
+                    platform: 'Emirates Auction (مزاد الإمارات)',
+                    customPlatform: '',
+                    useEmiratesRules: true,
+                    date: tomorrow,
+                    status: 'ready',
+                    priority: 'golden',
+                    url: 'https://www.emiratesauction.com',
+                    mileage: 68000,
+                    mileageUnit: 'كم',
+                    vin: 'JTMHV05J204319821',
+                    engine: '6 سلندر 4.0L - أوتوماتيك - 4WD',
+                    damage: 'حالة ممتازة - صبغ رفرف أمامي يمين فقط',
+                    specs: 'فتحة سقف، ثلاجة، شاشة كبيرة، كاميرا خلفية، حساسات، دفلوك.',
+                    maxBid: 135000,
+                    taxRate: 5,
+                    auctionFees: 1600,
+                    extraCosts: 3500,
+                    resalePrice: 162000,
+                    actualPaid: 0,
+                    createdAt: Date.now() - 10000
+                },
+                {
+                    id: 'shihapi-2',
+                    title: 'لكزس ES350 F-Sport 2022',
+                    lot: '49102834',
+                    platform: 'مزادات حكومة قطر',
+                    customPlatform: '',
+                    useEmiratesRules: false,
+                    date: nextWeek,
+                    status: 'watching',
+                    priority: 'good',
+                    url: 'https://www.gov.qa',
+                    mileage: 41000,
+                    mileageUnit: 'كم',
+                    vin: '58ABZ1B18NU112233',
+                    engine: '6 سلندر 3.5L - 8 سرعات أوتوماتيك',
+                    damage: 'سليمة بالكامل - فحص الوكالة',
+                    specs: 'مقاعد جلد أحمر، بروجكتر، رادار، نقطة عمياء، سقف بانوراما.',
+                    maxBid: 118000,
+                    taxRate: 0,
+                    auctionFees: 1500,
+                    extraCosts: 2500,
+                    resalePrice: 142000,
+                    actualPaid: 0,
+                    createdAt: Date.now() - 20000
+                }
+            ];
+            saveCarsToStorage();
+            renderApp();
+            if (notify) showToast('تم تحميل أمثلة تجريبية بنجاح', 'success');
+        }
+
+        function formatMoney(amount) {
+            const num = Number(amount) || 0;
+            const sym = currencyConfig[settings.currency]?.symbol || 'AED';
+            return `${Math.round(num).toLocaleString('en-US')} ${sym}`;
+        }
+
+        function getCarDisplayPlatform(car) {
+            if ((car.platform === 'مزاد خارج الخليج' || car.platform === 'أخرى') && car.customPlatform) {
+                return `${car.platform} (${car.customPlatform})`;
+            }
+            return car.platform || 'مزاد';
+        }
+
+        function getCarFinancials(car) {
+            const maxBid = Number(car.maxBid) || 0;
+            const extra = Number(car.extraCosts) || 0;
+            const resale = Number(car.resalePrice) || 0;
+            const actualPaid = Number(car.actualPaid) || 0;
+
+            let maxAfterTax = 0;
+            let feesAndTaxLabel = '';
+
+            if (car.useEmiratesRules) {
+                const em = computeEmiratesTotalOutOfPocket(maxBid, 'bid_only');
+                maxAfterTax = em.totalPayable;
+                feesAndTaxLabel = `إدارية ${em.adminFee} + 100 تحميل + 5% VAT`;
+            } else {
+                const taxRate = Number(car.taxRate) || 0;
+                const fees = Number(car.auctionFees) || 0;
+                const taxAmount = maxBid * (taxRate / 100);
+                maxAfterTax = maxBid + taxAmount + fees;
+                feesAndTaxLabel = `ضريبة ${taxRate}% + رسوم ${fees}`;
+            }
+
+            const totalMaxCost = maxAfterTax + extra;
+            const expectedProfitAtMax = resale - totalMaxCost;
+
+            const hasActual = actualPaid > 0;
+            const actualTotalCost = hasActual ? (actualPaid + extra) : totalMaxCost;
+            const effectiveProfit = hasActual ? (resale - actualTotalCost) : expectedProfitAtMax;
+            const baseCostForRoi = hasActual ? actualTotalCost : totalMaxCost;
+            const roi = baseCostForRoi > 0 ? ((effectiveProfit / baseCostForRoi) * 100) : 0;
+
+            return {
+                maxBid,
+                maxAfterTax,
+                feesAndTaxLabel,
+                totalMaxCost,
+                expectedProfitAtMax,
+                hasActual,
+                actualPaid,
+                actualTotalCost,
+                effectiveProfit,
+                roi
+            };
+        }
+
+        function renderApp() {
+            updateKPIs();
+            renderCars();
+            document.getElementById('nav-cars-badge').textContent = cars.length;
+        }
+
+        function updateKPIs() {
+            const totalCars = cars.length;
+            const readyCars = cars.filter(c => c.status === 'ready').length;
+            const wonCars = cars.filter(c => c.status === 'won').length;
+            const goldenDeals = cars.filter(c => c.priority === 'golden' && ['ready', 'watching'].includes(c.status)).length;
+
+            const activeCars = cars.filter(c => ['ready', 'watching', 'won'].includes(c.status));
+            let totalBudget = 0;
+            let totalProfit = 0;
+            let totalCostForRoi = 0;
+
+            activeCars.forEach(car => {
+                const fin = getCarFinancials(car);
+                if (car.status === 'won' && fin.hasActual) {
+                    totalBudget += fin.actualPaid;
+                    totalProfit += fin.effectiveProfit;
+                    totalCostForRoi += fin.actualTotalCost;
+                } else {
+                    totalBudget += fin.maxAfterTax;
+                    totalProfit += fin.expectedProfitAtMax;
+                    totalCostForRoi += fin.totalMaxCost;
+                }
+            });
+
+            const avgRoi = totalCostForRoi > 0 ? ((totalProfit / totalCostForRoi) * 100).toFixed(1) : 0;
+
+            document.getElementById('kpi-total-cars').textContent = totalCars;
+            document.getElementById('kpi-won-cars').textContent = `تم الفوز بـ ${wonCars} سيارة`;
+            document.getElementById('kpi-ready-cars').textContent = readyCars;
+            document.getElementById('kpi-golden-deals').textContent = `${goldenDeals} صفقات ذهبية نشطة`;
+            document.getElementById('kpi-total-budget').textContent = formatMoney(totalBudget);
+
+            const profitEl = document.getElementById('kpi-total-profit');
+            profitEl.textContent = formatMoney(totalProfit);
+            profitEl.className = `text-lg sm:text-xl font-black mt-1 ${totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}`;
+            document.getElementById('kpi-avg-roi').textContent = `متوسط العائد: ${avgRoi}%`;
+        }
+
+        function setViewMode(mode) {
+            settings.viewMode = mode;
+            saveSettings();
+            updateViewButtons();
+            renderCars();
+        }
+
+        function updateViewButtons() {
+            const cardsBtn = document.getElementById('view-cards-btn');
+            const tableBtn = document.getElementById('view-table-btn');
+            if (settings.viewMode === 'cards') {
+                cardsBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition bg-[#0B1E38] text-white shadow-sm';
+                tableBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition text-slate-600 hover:text-[#0B1E38]';
+            } else {
+                tableBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition bg-[#0B1E38] text-white shadow-sm';
+                cardsBtn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1 transition text-slate-600 hover:text-[#0B1E38]';
+            }
+        }
+
+        function getFilteredAndSortedCars() {
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+            const platformFilter = document.getElementById('filter-platform').value;
+            const sortBy = document.getElementById('sort-by').value;
+
+            let filtered = cars.filter(car => {
+                const matchesStatus = statusFilter === 'all' || car.status === statusFilter;
+                const matchesPlatform = platformFilter === 'all' || car.platform === platformFilter;
+                const displayPlat = getCarDisplayPlatform(car).toLowerCase();
+                const matchesQuery = !query ||
+                    (car.title && car.title.toLowerCase().includes(query)) ||
+                    (car.lot && car.lot.toLowerCase().includes(query)) ||
+                    (car.vin && car.vin.toLowerCase().includes(query)) ||
+                    displayPlat.includes(query) ||
+                    (car.specs && car.specs.toLowerCase().includes(query)) ||
+                    (car.damage && car.damage.toLowerCase().includes(query));
+
+                return matchesStatus && matchesPlatform && matchesQuery;
+            });
+
+            filtered.sort((a, b) => {
+                const finA = getCarFinancials(a);
+                const finB = getCarFinancials(b);
+                if (sortBy === 'profit_desc') return finB.effectiveProfit - finA.effectiveProfit;
+                if (sortBy === 'bid_asc') return finA.maxBid - finB.maxBid;
+                if (sortBy === 'date_asc') {
+                    const dA = a.date ? new Date(a.date).getTime() : Infinity;
+                    const dB = b.date ? new Date(b.date).getTime() : Infinity;
+                    return dA - dB;
+                }
+                return (b.createdAt || 0) - (a.createdAt || 0);
+            });
+
+            return filtered;
+        }
+
+        function renderCars() {
+            const container = document.getElementById('cars-container');
+            const list = getFilteredAndSortedCars();
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-[#F4F6FA] rounded-3xl p-10 text-center border-2 border-dashed border-[#D1D9E6] space-y-4">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-[#0B1E38]/10 text-[#0B1E38] flex items-center justify-center">
+                            <i class="ph-duotone ph-car-profile text-4xl"></i>
+                        </div>
+                        <div class="space-y-1">
+                            <h3 class="text-lg font-black text-[#0B1E38]">لا توجد سيارات مطابقة للعرض</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 font-semibold">أضف سيارة جديدة لتسجيل رقم اللوت، أقصى مزايدة، السعر بعد الضريبة، والربح المتوقع.</p>
+                        </div>
+                        <button type="button" onclick="openCarModal()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-sm font-extrabold shadow transition">
+                            <i class="ph-bold ph-plus-circle text-lg"></i>
+                            إضافة أول سيارة الآن
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            if (settings.viewMode === 'cards') {
+                renderCardsView(container, list);
+            } else {
+                renderTableView(container, list);
+            }
+        }
+
+        function formatAuctionDate(dateStr) {
+            if (!dateStr) return 'غير محدد';
+            try {
+                return new Date(dateStr).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        function renderCardsView(container, list) {
+            const html = list.map(car => {
+                const fin = getCarFinancials(car);
+                const st = statusConfig[car.status] || statusConfig.watching;
+                const pr = priorityConfig[car.priority] || priorityConfig.good;
+                const displayPlatform = getCarDisplayPlatform(car);
+
+                let profitBoxClass = 'text-emerald-900 bg-emerald-700/10 border-emerald-700/30';
+                if (fin.effectiveProfit < 0) {
+                    profitBoxClass = 'text-rose-900 bg-rose-700/10 border-rose-700/30';
+                } else if (fin.roi < 10) {
+                    profitBoxClass = 'text-amber-900 bg-amber-500/15 border-amber-600/30';
+                }
+
+                return `
+                <article class="bg-[#F4F6FA] rounded-2xl border border-[#D1D9E6] shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+                    <div class="p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${st.badge} flex items-center gap-1">
+                                <i class="ph-bold ${st.icon}"></i>
+                                ${st.label}
+                            </span>
+                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-[#ECEFF5] text-[#0B1E38] border border-[#D1D9E6]">
+                                ${escapeHTML(displayPlatform)}
+                            </span>
+                            <span class="text-[11px] font-extrabold ${pr.color}">${pr.label}</span>
+                        </div>
+
+                        <h3 class="text-base sm:text-lg font-black text-[#0B1E38] leading-snug">
+                            ${escapeHTML(car.title)}
+                        </h3>
+
+                        <div class="flex items-center justify-between gap-2 bg-[#ECEFF5] px-3 py-2 rounded-xl border border-[#D1D9E6] text-xs">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-slate-500 font-bold">اللوت:</span>
+                                <span class="font-mono font-black text-[#0B1E38]">${escapeHTML(car.lot)}</span>
+                                <button type="button" onclick="copyText('${escapeHTML(car.lot)}', 'تم نسخ رقم اللوت')" title="نسخ اللوت" class="p-1 text-[#0B1E38] hover:bg-white rounded transition">
+                                    <i class="ph-bold ph-copy"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1 text-slate-600 font-semibold">
+                                <i class="ph-bold ph-calendar-blank text-[#B47B2B]"></i>
+                                <span>${formatAuctionDate(car.date)}</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1 text-xs text-slate-700 font-semibold">
+                            <div class="flex flex-wrap gap-x-3 gap-y-1">
+                                ${car.mileage ? `<span class="flex items-center gap-1"><i class="ph-bold ph-gauge text-[#0B1E38]"></i> ${Number(car.mileage).toLocaleString()} ${car.mileageUnit || 'كم'}</span>` : ''}
+                                ${car.engine ? `<span class="flex items-center gap-1"><i class="ph-bold ph-engine text-[#0B1E38]"></i> ${escapeHTML(car.engine)}</span>` : ''}
+                            </div>
+                            ${car.damage ? `
+                                <div class="flex items-start gap-1.5 text-amber-900 font-bold">
+                                    <i class="ph-fill ph-warning-circle mt-0.5 shrink-0 text-[#B47B2B]"></i>
+                                    <span>${escapeHTML(car.damage)}</span>
+                                </div>
+                            ` : ''}
+                            ${car.vin ? `
+                                <div class="flex items-center gap-1.5 text-slate-500 font-mono text-[11px]">
+                                    <span>VIN: ${escapeHTML(car.vin)}</span>
+                                    <button type="button" onclick="copyText('${escapeHTML(car.vin)}', 'تم نسخ VIN')" class="hover:text-[#0B1E38]"><i class="ph-bold ph-copy"></i></button>
+                                </div>
+                            ` : ''}
+                            ${car.specs ? `<p class="text-slate-600 font-normal line-clamp-2 pt-0.5">${escapeHTML(car.specs)}</p>` : ''}
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <div class="p-2.5 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6]">
+                                <span class="text-[10px] font-bold text-slate-500 block">أقصى مزايدة (قبل الضريبة)</span>
+                                <span class="text-sm font-black text-[#0B1E38]">${formatMoney(fin.maxBid)}</span>
+                                <span class="text-[10px] font-bold text-slate-600 block mt-0.5">شامل الضريبة: ${formatMoney(fin.maxAfterTax)}</span>
+                            </div>
+
+                            <div class="p-2.5 rounded-xl bg-[#ECEFF5] border border-[#D1D9E6]">
+                                ${fin.hasActual ? `
+                                    <span class="text-[10px] font-extrabold text-[#B47B2B] block">المدفوع بعد الضريبة</span>
+                                    <span class="text-sm font-black text-[#0B1E38]">${formatMoney(fin.actualPaid)}</span>
+                                    <span class="text-[10px] font-bold text-slate-600 block mt-0.5">البيع المتوقع: ${formatMoney(car.resalePrice)}</span>
+                                ` : `
+                                    <span class="text-[10px] font-bold text-slate-500 block">سعر البيع المتوقع</span>
+                                    <span class="text-sm font-black text-[#0B1E38]">${formatMoney(car.resalePrice)}</span>
+                                    <span class="text-[10px] font-bold text-slate-600 block mt-0.5">التكلفة الكلية: ${formatMoney(fin.totalMaxCost)}</span>
+                                `}
+                            </div>
+                        </div>
+
+                        <div class="p-3 rounded-xl border ${profitBoxClass} flex items-center justify-between">
+                            <div>
+                                <span class="text-[11px] font-extrabold block">
+                                    ${fin.hasActual ? 'صافي الربح الفعلي المتوقع' : 'الربح المتوقع عند أقصى مزايدة'}
+                                </span>
+                                <span class="text-base sm:text-lg font-black">${formatMoney(fin.effectiveProfit)}</span>
+                            </div>
+                            <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-white/70 text-[#0B1E38]">
+                                ROI ${fin.roi.toFixed(1)}%
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="px-4 py-2.5 bg-[#ECEFF5] border-t border-[#D1D9E6] flex items-center justify-between gap-2">
+                        ${car.url ? `
+                            <a href="${escapeHTML(car.url)}" target="_blank" rel="noopener noreferrer"
+                                class="px-3.5 py-1.5 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                                <span>رابط المزاد</span>
+                                <i class="ph-bold ph-arrow-square-out"></i>
+                            </a>
+                        ` : '<span class="text-[11px] text-slate-400 font-semibold">بدون رابط</span>'}
+
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openCarModal('${car.id}')" title="تعديل" class="p-2 rounded-xl bg-[#F4F6FA] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] transition">
+                                <i class="ph-bold ph-pencil-simple"></i>
+                            </button>
+                            <button type="button" onclick="duplicateCar('${car.id}')" title="نسخ" class="p-2 rounded-xl bg-[#F4F6FA] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] transition">
+                                <i class="ph-bold ph-copy-simple"></i>
+                            </button>
+                            <button type="button" onclick="openConfirmModal('delete', '${car.id}')" title="حذف" class="p-2 rounded-xl bg-[#F4F6FA] hover:bg-rose-100 text-rose-700 border border-[#D1D9E6] transition">
+                                <i class="ph-bold ph-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+
+            container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${html}</div>`;
+        }
+
+        function renderTableView(container, list) {
+            const rows = list.map(car => {
+                const fin = getCarFinancials(car);
+                const st = statusConfig[car.status] || statusConfig.watching;
+                const displayPlatform = getCarDisplayPlatform(car);
+                const profitText = fin.effectiveProfit >= 0 ? 'text-emerald-800' : 'text-rose-700';
+
+                return `
+                <tr class="border-b border-[#D1D9E6] hover:bg-[#ECEFF5]/70 transition">
+                    <td class="p-3">
+                        <div class="font-black text-[#0B1E38] text-xs sm:text-sm">${escapeHTML(car.title)}</div>
+                        <div class="text-[11px] text-slate-600 mt-0.5">
+                            ${car.mileage ? `${Number(car.mileage).toLocaleString()} ${car.mileageUnit}` : ''} ${car.engine ? `• ${escapeHTML(car.engine)}` : ''}
+                        </div>
+                    </td>
+                    <td class="p-3 whitespace-nowrap">
+                        <span class="font-mono font-extrabold text-xs bg-[#ECEFF5] px-2 py-1 rounded border border-[#D1D9E6]">${escapeHTML(car.lot)}</span>
+                        <div class="text-[11px] font-bold text-slate-600 mt-1">${escapeHTML(displayPlatform)}</div>
+                    </td>
+                    <td class="p-3 whitespace-nowrap">
+                        <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${st.badge}">${st.label}</span>
+                    </td>
+                    <td class="p-3 whitespace-nowrap font-black text-[#0B1E38] text-xs sm:text-sm">
+                        ${formatMoney(fin.maxBid)}
+                        <div class="text-[10px] text-slate-500 font-bold">شامل الضريبة: ${formatMoney(fin.maxAfterTax)}</div>
+                    </td>
+                    <td class="p-3 whitespace-nowrap text-xs sm:text-sm font-extrabold">
+                        ${fin.hasActual ? `<span class="text-[#B47B2B]">${formatMoney(fin.actualPaid)}</span>` : '<span class="text-slate-400">—</span>'}
+                    </td>
+                    <td class="p-3 whitespace-nowrap text-xs sm:text-sm font-extrabold text-slate-800">
+                        ${formatMoney(car.resalePrice)}
+                    </td>
+                    <td class="p-3 whitespace-nowrap">
+                        <div class="text-xs sm:text-sm font-black ${profitText}">${formatMoney(fin.effectiveProfit)}</div>
+                        <div class="text-[10px] font-bold text-slate-500">ROI ${fin.roi.toFixed(1)}%</div>
+                    </td>
+                    <td class="p-3 whitespace-nowrap">
+                        <div class="flex items-center gap-1.5">
+                            ${car.url ? `
+                                <a href="${escapeHTML(car.url)}" target="_blank" rel="noopener noreferrer" title="رابط المزاد" class="p-2 rounded-lg bg-[#0B1E38] text-white hover:bg-[#163258] transition">
+                                    <i class="ph-bold ph-arrow-square-out"></i>
+                                </a>
+                            ` : ''}
+                            <button type="button" onclick="openCarModal('${car.id}')" title="تعديل" class="p-2 rounded-lg bg-[#ECEFF5] hover:bg-white border border-[#D1D9E6] text-[#0B1E38] transition">
+                                <i class="ph-bold ph-pencil-simple"></i>
+                            </button>
+                            <button type="button" onclick="openConfirmModal('delete', '${car.id}')" title="حذف" class="p-2 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition">
+                                <i class="ph-bold ph-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <div class="bg-[#F4F6FA] rounded-2xl border border-[#D1D9E6] shadow-sm overflow-x-auto">
+                    <table class="w-full text-right border-collapse">
+                        <thead>
+                            <tr class="bg-[#0B1E38] text-white text-xs font-extrabold">
+                                <th class="p-3.5">السيارة والمواصفات</th>
+                                <th class="p-3.5">اللوت والمزاد</th>
+                                <th class="p-3.5">الحالة</th>
+                                <th class="p-3.5">أقصى مزايدة</th>
+                                <th class="p-3.5">المدفوع بعد الضريبة</th>
+                                <th class="p-3.5">البيع المتوقع</th>
+                                <th class="p-3.5">صافي الربح</th>
+                                <th class="p-3.5">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // إدارة نموذج الإضافة والتعديل
+        // =====================================================================
+        function handlePlatformChange() {
+            const plat = document.getElementById('f-platform').value;
+            const customWrapper = document.getElementById('custom-platform-wrapper');
+            const customInput = document.getElementById('f-custom-platform');
+            const emiratesCheck = document.getElementById('f-use-emirates-rules');
+
+            if (plat === 'مزاد خارج الخليج' || plat === 'أخرى') {
+                customWrapper.classList.remove('hidden');
+                customInput.required = true;
+            } else {
+                customWrapper.classList.add('hidden');
+                customInput.required = false;
+            }
+
+            if (plat === 'Emirates Auction (مزاد الإمارات)') {
+                emiratesCheck.checked = true;
+            }
+            calculateFormFinancials();
+        }
+
+        function openCarModal(carId = null) {
+            const modal = document.getElementById('car-modal');
+            const form = document.getElementById('car-form');
+            form.reset();
+
+            if (carId) {
+                const car = cars.find(c => c.id === carId);
+                if (!car) return;
+                document.getElementById('modal-title').textContent = 'تعديل بيانات السيارة';
+                document.getElementById('car-id').value = car.id;
+                document.getElementById('f-title').value = car.title || '';
+                document.getElementById('f-lot').value = car.lot || '';
+                document.getElementById('f-platform').value = car.platform || 'Emirates Auction (مزاد الإمارات)';
+                document.getElementById('f-custom-platform').value = car.customPlatform || '';
+                document.getElementById('f-date').value = car.date || '';
+                document.getElementById('f-status').value = car.status || 'ready';
+                document.getElementById('f-priority').value = car.priority || 'good';
+                document.getElementById('f-url').value = car.url || '';
+                document.getElementById('f-mileage').value = car.mileage || '';
+                document.getElementById('f-mileage-unit').value = car.mileageUnit || 'كم';
+                document.getElementById('f-vin').value = car.vin || '';
+                document.getElementById('f-engine').value = car.engine || '';
+                document.getElementById('f-damage').value = car.damage || '';
+                document.getElementById('f-specs').value = car.specs || '';
+                document.getElementById('f-use-emirates-rules').checked = !!car.useEmiratesRules;
+                document.getElementById('f-max-bid').value = car.maxBid || '';
+                document.getElementById('f-tax-rate').value = car.taxRate ?? 5;
+                document.getElementById('f-auction-fees').value = car.auctionFees || 0;
+                document.getElementById('f-extra-costs').value = car.extraCosts || 0;
+                document.getElementById('f-resale-price').value = car.resalePrice || '';
+                document.getElementById('f-actual-paid').value = car.actualPaid || '';
+            } else {
+                document.getElementById('modal-title').textContent = 'إضافة سيارة جديدة للمزاد';
+                document.getElementById('car-id').value = '';
+                document.getElementById('f-platform').value = 'Emirates Auction (مزاد الإمارات)';
+                document.getElementById('f-use-emirates-rules').checked = true;
+                document.getElementById('f-tax-rate').value = settings.currency === 'EGP' ? 14 : 5;
+            }
+
+            handlePlatformChange();
+            calculateFormFinancials();
+            modal.classList.remove('hidden');
+        }
+
+        function closeCarModal() {
+            document.getElementById('car-modal').classList.add('hidden');
+        }
+
+        function calculateFormFinancials() {
+            const useEmirates = document.getElementById('f-use-emirates-rules').checked;
+            document.getElementById('manual-tax-box').style.opacity = useEmirates ? '0.45' : '1';
+            document.getElementById('manual-fees-box').style.opacity = useEmirates ? '0.45' : '1';
+
+            const tempCar = {
+                useEmiratesRules: useEmirates,
+                maxBid: document.getElementById('f-max-bid').value,
+                taxRate: document.getElementById('f-tax-rate').value,
+                auctionFees: document.getElementById('f-auction-fees').value,
+                extraCosts: document.getElementById('f-extra-costs').value,
+                resalePrice: document.getElementById('f-resale-price').value,
+                actualPaid: document.getElementById('f-actual-paid').value
+            };
+
+            const fin = getCarFinancials(tempCar);
+
+            document.getElementById('calc-max-after-tax').textContent = formatMoney(fin.maxAfterTax);
+            document.getElementById('calc-total-cost').textContent = formatMoney(fin.hasActual ? fin.actualTotalCost : fin.totalMaxCost);
+            document.getElementById('calc-profit-label').textContent = fin.hasActual ? 'صافي الربح الفعلي' : 'الربح المتوقع عند أقصى مزايدة';
+            document.getElementById('calc-net-profit').textContent = formatMoney(fin.effectiveProfit);
+            document.getElementById('calc-roi').textContent = `${fin.roi.toFixed(1)}%`;
+
+            const pBox = document.getElementById('calc-profit-box');
+            const pVal = document.getElementById('calc-net-profit');
+            if (fin.effectiveProfit < 0) {
+                pBox.className = 'bg-rose-700/10 p-3 rounded-xl border border-rose-700/30';
+                pVal.className = 'text-sm sm:text-base font-black text-rose-700 mt-0.5 block';
+            } else {
+                pBox.className = 'bg-emerald-700/10 p-3 rounded-xl border border-emerald-700/30';
+                pVal.className = 'text-sm sm:text-base font-black text-emerald-800 mt-0.5 block';
+            }
+        }
+
+        function saveCar(e) {
+            e.preventDefault();
+            const id = document.getElementById('car-id').value;
+            const platform = document.getElementById('f-platform').value;
+
+            const carData = {
+                id: id || 'car-' + Date.now(),
+                title: document.getElementById('f-title').value.trim(),
+                lot: document.getElementById('f-lot').value.trim(),
+                platform,
+                customPlatform: (platform === 'مزاد خارج الخليج' || platform === 'أخرى')
+                    ? document.getElementById('f-custom-platform').value.trim()
+                    : '',
+                useEmiratesRules: document.getElementById('f-use-emirates-rules').checked,
+                date: document.getElementById('f-date').value,
+                status: document.getElementById('f-status').value,
+                priority: document.getElementById('f-priority').value,
+                url: document.getElementById('f-url').value.trim(),
+                mileage: Number(document.getElementById('f-mileage').value) || 0,
+                mileageUnit: document.getElementById('f-mileage-unit').value,
+                vin: document.getElementById('f-vin').value.trim().toUpperCase(),
+                engine: document.getElementById('f-engine').value.trim(),
+                damage: document.getElementById('f-damage').value.trim(),
+                specs: document.getElementById('f-specs').value.trim(),
+                maxBid: Number(document.getElementById('f-max-bid').value) || 0,
+                taxRate: Number(document.getElementById('f-tax-rate').value) || 0,
+                auctionFees: Number(document.getElementById('f-auction-fees').value) || 0,
+                extraCosts: Number(document.getElementById('f-extra-costs').value) || 0,
+                resalePrice: Number(document.getElementById('f-resale-price').value) || 0,
+                actualPaid: Number(document.getElementById('f-actual-paid').value) || 0,
+                createdAt: id ? (cars.find(c => c.id === id)?.createdAt || Date.now()) : Date.now()
+            };
+
+            if (id) {
+                const idx = cars.findIndex(c => c.id === id);
+                if (idx !== -1) cars[idx] = carData;
+                showToast('تم تحديث بيانات السيارة بنجاح', 'success');
+            } else {
+                cars.unshift(carData);
+                showToast('تمت إضافة السيارة إلى القائمة بنجاح', 'success');
+            }
+
+            saveCarsToStorage();
+            closeCarModal();
+            renderApp();
+        }
+
+        function duplicateCar(carId) {
+            const orig = cars.find(c => c.id === carId);
+            if (!orig) return;
+            const copy = JSON.parse(JSON.stringify(orig));
+            copy.id = 'car-' + Date.now();
+            copy.title += ' (نسخة)';
+            copy.createdAt = Date.now();
+            cars.unshift(copy);
+            saveCarsToStorage();
+            renderApp();
+            showToast('تم نسخ السيارة بنجاح', 'success');
+        }
+
+        function previewFormUrl() {
+            const url = document.getElementById('f-url').value.trim();
+            if (!url) {
+                showToast('يرجى إدخال رابط المزاد أولاً', 'error');
+                return;
+            }
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        // =====================================================================
+        // التصدير المزدوج: Excel (.xlsx) و PDF بالمعاينة الحية
+        // =====================================================================
+        function exportCarsExcel() {
+            if (cars.length === 0) {
+                showToast('قائمة السيارات فارغة، لا توجد بيانات للتصدير', 'error');
+                return;
+            }
+
+            const curSym = currencyConfig[settings.currency]?.symbol || 'AED';
+            const rows = cars.map((c, index) => {
+                const fin = getCarFinancials(c);
+                return {
+                    '#': index + 1,
+                    'السيارة والموديل': c.title,
+                    'رقم اللوت (Lot)': c.lot,
+                    'منصة المزاد': getCarDisplayPlatform(c),
+                    'موعد المزاد': c.date || 'غير محدد',
+                    'الحالة': statusConfig[c.status]?.label || c.status,
+                    'العداد': c.mileage ? `${c.mileage} ${c.mileageUnit}` : '',
+                    'رقم الشاسيه (VIN)': c.vin || '',
+                    'المحرك': c.engine || '',
+                    'حالة الضرر': c.damage || '',
+                    'المواصفات': c.specs || '',
+                    [`أقصى مزايدة (${curSym})`]: Math.round(fin.maxBid),
+                    [`أقصى مزايدة شاملة الضريبة (${curSym})`]: Math.round(fin.maxAfterTax),
+                    [`المدفوع فعلياً بعد الضريبة (${curSym})`]: Math.round(fin.actualPaid),
+                    [`مصاريف إضافية (${curSym})`]: Math.round(c.extraCosts || 0),
+                    [`سعر البيع المتوقع (${curSym})`]: Math.round(c.resalePrice || 0),
+                    [`صافي الربح المتوقع (${curSym})`]: Math.round(fin.effectiveProfit),
+                    'العائد ROI %': `${fin.roi.toFixed(1)}%`,
+                    'رابط المزاد': c.url || ''
+                };
+            });
+
+            if (typeof XLSX !== 'undefined') {
+                const ws = XLSX.utils.json_to_sheet(rows);
+                ws['!dir'] = 'rtl';
+                const wb = XLSX.utils.book_new();
+                wb.Workbook = { Views: [{ RTL: true }] };
+                XLSX.utils.book_append_sheet(wb, ws, 'SHIHAPI Cars List');
+                XLSX.writeFile(wb, `SHIHAPI_Automotive_Deals_${new Date().toISOString().slice(0, 10)}.xlsx`);
+                showToast('تم تصدير ملف Excel (.xlsx) بنجاح!', 'success');
+            } else {
+                const headers = Object.keys(rows[0]);
+                const csv = '\uFEFF' + [
+                    headers.join(','),
+                    ...rows.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(','))
+                ].join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                downloadBlob(blob, `SHIHAPI_Automotive_Deals_${new Date().toISOString().slice(0, 10)}.csv`);
+                showToast('تم تصدير ملف Excel (CSV) بنجاح!', 'success');
+            }
+        }
+
+        function exportLogsExcel() {
+            if (sessionLogs.length === 0) {
+                showToast('لا توجد سجلات للتصدير', 'error');
+                return;
+            }
+            const rows = sessionLogs.map((l, idx) => ({
+                '#': sessionLogs.length - idx,
+                'تاريخ ووقت الدخول': formatDateTimeFull(l.loginTime),
+                'تاريخ ووقت الخروج': l.id === currentSessionId ? 'نشطة حالياً' : formatDateTimeFull(l.logoutTime),
+                'رقم الـ IP': l.ip,
+                'موقع الـ IP': l.location,
+                'مزود الخدمة (ISP)': l.isp || '',
+                'نوع الجهاز': l.device
+            }));
+
+            if (typeof XLSX !== 'undefined') {
+                const ws = XLSX.utils.json_to_sheet(rows);
+                const wb = XLSX.utils.book_new();
+                wb.Workbook = { Views: [{ RTL: true }] };
+                XLSX.utils.book_append_sheet(wb, ws, 'Access Logs');
+                XLSX.writeFile(wb, `SHIHAPI_Access_Logs_${new Date().toISOString().slice(0, 10)}.xlsx`);
+                showToast('تم تصدير سجل الدخول والـ IP إلى Excel', 'success');
+            }
+        }
+
+        async function exportCarsPDF(useFiltered = false) {
+            const targetCars = useFiltered ? getFilteredAndSortedCars() : cars;
+            if (!targetCars || targetCars.length === 0) {
+                showToast('قائمة السيارات فارغة، أضف سيارة واحدة على الأقل للتصدير', 'error');
+                return;
+            }
+
+            const modal = document.getElementById('pdf-preview-modal');
+            const sheet = document.getElementById('pdfReportSheet');
+            const statusText = document.getElementById('pdf-status-text');
+            const activeSess = sessionLogs.find(s => s.id === currentSessionId);
+
+            let readyCount = 0;
+            let sumMaxBid = 0;
+            let sumMaxAfterTax = 0;
+            let sumActualPaid = 0;
+            let sumResale = 0;
+            let sumProfit = 0;
+
+            const tableRows = targetCars.map((car, idx) => {
+                const fin = getCarFinancials(car);
+                if (car.status === 'ready') readyCount++;
+                sumMaxBid += fin.maxBid;
+                sumMaxAfterTax += fin.maxAfterTax;
+                sumActualPaid += fin.actualPaid;
+                sumResale += (Number(car.resalePrice) || 0);
+                sumProfit += fin.effectiveProfit;
+
+                const stLabel = statusConfig[car.status]?.label || car.status;
+                const specsLine = [
+                    car.mileage ? `العداد: ${Number(car.mileage).toLocaleString()} ${car.mileageUnit || 'كم'}` : '',
+                    car.engine ? `المحرك: ${car.engine}` : '',
+                    car.vin ? `VIN: ${car.vin}` : ''
+                ].filter(Boolean).join(' | ');
+
+                const notesLine = [car.damage, car.specs].filter(Boolean).join(' — ');
+                const cleanUrl = (car.url || '').trim();
+
+                return `
+                <tr style="border-bottom: 1px solid #CBD5E1; background-color: ${idx % 2 === 0 ? '#FFFFFF' : '#ECEFF5'}; break-inside: avoid;">
+                    <td style="padding: 8px 6px; font-weight: 800; text-align: center; color: #0B1E38;">${idx + 1}</td>
+                    <td style="padding: 8px 8px; max-width: 240px;">
+                        <div style="font-weight: 900; font-size: 12px; color: #0B1E38;">${escapeHTML(car.title)}</div>
+                        ${specsLine ? `<div style="font-size: 10px; color: #1E3A5F; font-weight: 700; margin-top: 2px;">${escapeHTML(specsLine)}</div>` : ''}
+                        ${notesLine ? `<div style="font-size: 10px; color: #475569; margin-top: 2px; line-height: 1.35;">${escapeHTML(notesLine)}</div>` : ''}
+                    </td>
+                    <td style="padding: 8px 7px; white-space: nowrap;">
+                        <div style="font-weight: 800; color: #0B1E38;">${escapeHTML(getCarDisplayPlatform(car))}</div>
+                        <div style="font-family: monospace; font-size: 11px; font-weight: 900; color: #1E3A5F; margin-top: 2px;">Lot: ${escapeHTML(car.lot)}</div>
+                        <div style="font-size: 10px; color: #475569; margin-top: 2px;">${escapeHTML(stLabel)} ${car.date ? `• ${formatAuctionDate(car.date)}` : ''}</div>
+                    </td>
+                    <td style="padding: 8px 7px; max-width: 165px; word-break: break-all; font-size: 9.5px; direction: ltr; text-align: left;">
+                        ${cleanUrl
+                            ? `<a href="${escapeHTML(cleanUrl)}" target="_blank" style="color: #1D4ED8; font-weight: 700; text-decoration: underline;">${escapeHTML(cleanUrl)}</a>`
+                            : '<span style="color: #94A3B8;">—</span>'
+                        }
+                    </td>
+                    <td style="padding: 8px 7px; white-space: nowrap; font-weight: 800; color: #0B1E38;">${formatMoney(fin.maxBid)}</td>
+                    <td style="padding: 8px 7px; white-space: nowrap; font-weight: 800; color: #1E3A5F;">${formatMoney(fin.maxAfterTax)}</td>
+                    <td style="padding: 8px 7px; white-space: nowrap; font-weight: 800; color: #B47B2B;">${fin.hasActual ? formatMoney(fin.actualPaid) : '—'}</td>
+                    <td style="padding: 8px 7px; white-space: nowrap; font-weight: 800; color: #0F172A;">${formatMoney(car.resalePrice)}</td>
+                    <td style="padding: 8px 7px; white-space: nowrap; font-weight: 900; color: ${fin.effectiveProfit >= 0 ? '#0D7A5F' : '#B91C1C'};">
+                        <div>${formatMoney(fin.effectiveProfit)}</div>
+                        <div style="font-size: 9.5px; font-weight: 700;">ROI ${fin.roi.toFixed(1)}%</div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            sheet.innerHTML = `
+                <div style="position: absolute; inset: 0; pointer-events: none; opacity: 0.04; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; transform: rotate(-20deg); z-index: 0;">
+                    <span style="font-size: 22px; font-weight: 900; color: #0B1E38; padding: 24px;">SHIHAPI AUTOMOTIVE DEAL TOOL</span>
+                    <span style="font-size: 22px; font-weight: 900; color: #0B1E38; padding: 24px;">SHIHAPI AUTOMOTIVE DEAL TOOL</span>
+                    <span style="font-size: 22px; font-weight: 900; color: #0B1E38; padding: 24px;">SHIHAPI AUTOMOTIVE DEAL TOOL</span>
+                    <span style="font-size: 22px; font-weight: 900; color: #0B1E38; padding: 24px;">SHIHAPI AUTOMOTIVE DEAL TOOL</span>
+                </div>
+
+                <div style="position: relative; z-index: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; background-color: #E5E9F0; padding: 14px 18px; border-radius: 14px; border: 1.5px solid #0B1E38; margin-bottom: 14px;">
+                        <div style="display: flex; align-items: center; gap: 14px;">
+                            ${getLogoMarkup('', 'width: 54px; height: 54px; object-fit: contain;')}
+                            <div>
+                                <div style="font-size: 19px; font-weight: 900; color: #0B1E38; letter-spacing: 0.4px;">SHIHAPI AUTOMOTIVE DEAL TOOL</div>
+                                <div style="font-size: 12px; color: #1E3A5F; font-weight: 700;">كشف سيارات المزادات التفصيلي، المواصفات، الروابط، وتحليل الأرباح</div>
+                            </div>
+                        </div>
+                        <div style="text-align: left; font-size: 11px; color: #0B1E38; font-weight: 700; line-height: 1.6;">
+                            <div>تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' })}</div>
+                            <div>عملة التقرير: <strong>${settings.currency}</strong></div>
+                            <div dir="ltr" style="font-family: monospace; font-size: 10px; color: #475569;">IP: ${escapeHTML(activeSess?.ip || 'Local')}</div>
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;">
+                        <div style="background: #E5E9F0; padding: 10px 12px; border-radius: 10px; border: 1px solid #CBD5E1;">
+                            <div style="font-size: 10px; font-weight: 700; color: #475569;">إجمالي السيارات بالتقرير</div>
+                            <div style="font-size: 16px; font-weight: 900; color: #0B1E38;">${targetCars.length} سيارة</div>
+                        </div>
+                        <div style="background: #E5E9F0; padding: 10px 12px; border-radius: 10px; border: 1px solid #CBD5E1;">
+                            <div style="font-size: 10px; font-weight: 700; color: #475569;">جاهزة للمزايدة الآن</div>
+                            <div style="font-size: 16px; font-weight: 900; color: #1E3A5F;">${readyCount} سيارة</div>
+                        </div>
+                        <div style="background: #E5E9F0; padding: 10px 12px; border-radius: 10px; border: 1px solid #CBD5E1;">
+                            <div style="font-size: 10px; font-weight: 700; color: #475569;">إجمالي الميزانية بعد الضريبة والرسوم</div>
+                            <div style="font-size: 15px; font-weight: 900; color: #0B1E38;">${formatMoney(sumMaxAfterTax)}</div>
+                        </div>
+                        <div style="background: #E5E9F0; padding: 10px 12px; border-radius: 10px; border: 1px solid #CBD5E1;">
+                            <div style="font-size: 10px; font-weight: 700; color: #475569;">إجمالي صافي الربح المتوقع</div>
+                            <div style="font-size: 15px; font-weight: 900; color: ${sumProfit >= 0 ? '#0D7A5F' : '#B91C1C'};">${formatMoney(sumProfit)}</div>
+                        </div>
+                    </div>
+
+                    <table style="width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: right; border: 1.5px solid #0B1E38;">
+                        <thead>
+                            <tr style="background-color: #0B1E38; color: #FFFFFF; font-weight: 800;">
+                                <th style="padding: 9px 6px; text-align: center;">#</th>
+                                <th style="padding: 9px 8px;">السيارة والمواصفات</th>
+                                <th style="padding: 9px 7px;">المزاد ورقم اللوت</th>
+                                <th style="padding: 9px 7px;">رابط المزاد</th>
+                                <th style="padding: 9px 7px;">أقصى مزايدة</th>
+                                <th style="padding: 9px 7px;">بعد الضريبة والرسوم</th>
+                                <th style="padding: 9px 7px;">المدفوع فعلياً</th>
+                                <th style="padding: 9px 7px;">البيع المتوقع</th>
+                                <th style="padding: 9px 7px;">الربح المتوقع / الفعلي</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                        <tfoot>
+                            <tr style="background-color: #0B1E38; color: #FFFFFF; font-weight: 900; font-size: 11px;">
+                                <td colspan="4" style="padding: 9px 10px; text-align: right;">الإجمالي الكلي (${targetCars.length} سيارات)</td>
+                                <td style="padding: 9px 7px; white-space: nowrap;">${formatMoney(sumMaxBid)}</td>
+                                <td style="padding: 9px 7px; white-space: nowrap;">${formatMoney(sumMaxAfterTax)}</td>
+                                <td style="padding: 9px 7px; white-space: nowrap; color: #FCD34D;">${sumActualPaid > 0 ? formatMoney(sumActualPaid) : '—'}</td>
+                                <td style="padding: 9px 7px; white-space: nowrap;">${formatMoney(sumResale)}</td>
+                                <td style="padding: 9px 7px; white-space: nowrap; color: #6EE7B7;">${formatMoney(sumProfit)}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 10px; color: #475569; font-weight: 700;">
+                        <span>SHIHAPI AUTOMOTIVE DEAL TOOL — Official Deal &amp; Auction Report</span>
+                        <span>الموقع: ${escapeHTML(activeSess?.location || '—')} | وقت التصدير: ${new Date().toLocaleTimeString('ar-EG')}</span>
+                    </div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.scrollTop = 0;
+            statusText.textContent = 'جاري توليد وتحميل ملف PDF تلقائياً...';
+
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+            await new Promise(resolve => setTimeout(resolve, 350));
+
+            await triggerHtml2PdfDownload();
+        }
+
+        async function triggerHtml2PdfDownload() {
+            const sheet = document.getElementById('pdfReportSheet');
+            const statusText = document.getElementById('pdf-status-text');
+            const dlBtn = document.getElementById('pdf-download-btn');
+
+            if (!sheet || !sheet.innerHTML.trim()) return;
+
+            dlBtn.disabled = true;
+            dlBtn.style.opacity = '0.7';
+            statusText.textContent = 'جاري حفظ ملف PDF على جهازك...';
+
+            try {
+                if (typeof html2pdf !== 'undefined') {
+                    const opt = {
+                        margin: [8, 8, 8, 8],
+                        filename: `SHIHAPI_Automotive_Deals_Report_${new Date().toISOString().slice(0, 10)}.pdf`,
+                        image: { type: 'jpeg', quality: 0.98 },
+                        html2canvas: {
+                            scale: 2,
+                            useCORS: true,
+                            backgroundColor: '#F4F6FA',
+                            scrollX: 0,
+                            scrollY: 0,
+                            windowWidth: 1200
+                        },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                    };
+                    await html2pdf().set(opt).from(sheet).save();
+                    statusText.textContent = 'تم تحميل ملف PDF بنجاح! (يمكنك أيضاً استخدام زر الطباعة المباشرة)';
+                    showToast('تم تحميل تقرير PDF بنجاح!', 'success');
+                } else {
+                    statusText.textContent = 'مكتبة التصدير غير متاحة، جاري فتح الطباعة المباشرة...';
+                    window.print();
+                }
+            } catch (err) {
+                console.error('PDF Export Error:', err);
+                statusText.textContent = 'تعذر التحميل التلقائي، اضغط على "طباعة / حفظ كـ PDF مباشر"';
+                showToast('استخدم زر الطباعة المباشرة لحفظ الـ PDF', 'info');
+            } finally {
+                dlBtn.disabled = false;
+                dlBtn.style.opacity = '1';
+            }
+        }
+
+        function closePdfPreviewModal() {
+            document.getElementById('pdf-preview-modal').classList.add('hidden');
+        }
+
+        function exportJSON() {
+            const dataStr = JSON.stringify({ brand: 'SHIHAPI AUTOMOTIVE DEAL TOOL', currency: settings.currency, cars }, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            downloadBlob(blob, `SHIHAPI_Backup_${new Date().toISOString().slice(0, 10)}.json`);
+            showToast('تم حفظ النسخة الاحتياطية (JSON)', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const imported = Array.isArray(parsed) ? parsed : parsed.cars;
+                    if (!Array.isArray(imported)) throw new Error('Invalid');
+                    cars = imported;
+                    if (parsed.currency && currencyConfig[parsed.currency]) {
+                        settings.currency = parsed.currency;
+                        document.getElementById('currency-select').value = settings.currency;
+                        saveSettings();
+                    }
+                    saveCarsToStorage();
+                    renderApp();
+                    showToast(`تم استيراد ${cars.length} سيارة بنجاح!`, 'success');
+                } catch (err) {
+                    showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =====================================================================
+        // نافذة التأكيد والحذف
+        // =====================================================================
+        let pendingConfirmAction = null;
+
+        function openConfirmModal(type, targetId = null) {
+            const modal = document.getElementById('confirm-modal');
+            const title = document.getElementById('confirm-title');
+            const msg = document.getElementById('confirm-message');
+            const btn = document.getElementById('confirm-action-btn');
+
+            if (type === 'delete') {
+                title.textContent = 'حذف السيارة';
+                msg.textContent = 'هل أنت متأكد من حذف هذه السيارة من القائمة؟';
+                pendingConfirmAction = () => {
+                    cars = cars.filter(c => c.id !== targetId);
+                    saveCarsToStorage();
+                    renderApp();
+                    showToast('تم حذف السيارة', 'info');
+                };
+            } else if (type === 'clearAll') {
+                title.textContent = 'مسح جميع السيارات';
+                msg.textContent = 'سيتم حذف جميع السيارات الحالية والبدء بقائمة فارغة تماماً. هل تريد المتابعة؟';
+                pendingConfirmAction = () => {
+                    cars = [];
+                    saveCarsToStorage();
+                    renderApp();
+                    showToast('تم مسح القائمة بالكامل', 'info');
+                };
+            } else if (type === 'clearLogs') {
+                title.textContent = 'مسح سجل الزيارات والـ IP';
+                msg.textContent = 'سيتم مسح سجل الجلسات السابقة والإبقاء على الجلسة الحالية فقط.';
+                pendingConfirmAction = () => {
+                    sessionLogs = sessionLogs.filter(s => s.id === currentSessionId);
+                    saveLogsToStorage();
+                    renderSessionLogs();
+                    showToast('تم مسح السجلات السابقة', 'info');
+                };
+            }
+
+            btn.onclick = () => {
+                if (pendingConfirmAction) pendingConfirmAction();
+                closeConfirmModal();
+            };
+            modal.classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingConfirmAction = null;
+        }
+
+        // =====================================================================
+        // أدوات مساعدة (نسخ الحافظة، إشعارات Toast، حماية HTML)
+        // =====================================================================
+        function copyText(text, successMsg = 'تم النسخ') {
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`${successMsg}: ${text}`, 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-800 text-white',
+                error: 'bg-rose-800 text-white',
+                info: 'bg-[#0B1E38] text-white'
+            };
+            const icons = {
+                success: 'ph-check-circle',
+                error: 'ph-warning-circle',
+                info: 'ph-info'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-bold transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="ph-bold ${icons[type] || icons.info} text-lg"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
