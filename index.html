@@ -22,8 +22,9 @@
     <!-- html2pdf.js CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
-    <!-- Firebase Realtime Database v10 Compat SDK CDN -->
+    <!-- Firebase v10 Compat SDKs (App + Auth + Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
     <script>
@@ -159,7 +160,7 @@
     <div id="toast-container" class="fixed bottom-4 left-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ===================================================================== -->
-    <!-- 1. بوابة تسجيل الدخول الآمنة (Username + Password/PIN Gate) -->
+    <!-- 1. بوابة تسجيل الدخول الآمنة (Firebase Authentication خلف الكواليس) -->
     <!-- ===================================================================== -->
     <div id="login-gate" class="fixed inset-0 z-[60] bg-[#E5E9F0] flex items-center justify-center p-4 overflow-y-auto">
         <div class="w-full max-w-md bg-[#F4F6FA] rounded-3xl border-2 border-[#D1D9E6] shadow-2xl overflow-hidden my-4">
@@ -185,7 +186,7 @@
                 </div>
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-amber-300">
                     <i class="fa-solid fa-shield-halved"></i>
-                    <span>نظام محمي بالمزامنة السحابية المشفرة</span>
+                    <span>حماية مزدوجة — Firebase Auth + Encrypted Cloud</span>
                 </div>
             </div>
 
@@ -239,14 +240,14 @@
                 <button type="submit" id="login-submit-btn"
                     class="w-full py-3 px-4 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-sm font-black shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.99]">
                     <i class="fa-solid fa-right-to-bracket text-amber-400"></i>
-                    <span>دخول إلى المنصة</span>
+                    <span id="login-submit-text">دخول إلى المنصة</span>
                 </button>
             </form>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 2. التطبيق الرئيسي (يظهر بعد نجاح تسجيل الدخول) -->
+    <!-- 2. التطبيق الرئيسي (يظهر فقط بعد مصادقة Firebase Auth بنجاح) -->
     <!-- ===================================================================== -->
     <div id="app-shell" class="hidden min-h-screen flex flex-col">
 
@@ -278,7 +279,7 @@
 
                     <!-- أدوات التحكم العلوية + شارة الحساب -->
                     <div class="flex flex-wrap items-center gap-2">
-                        <!-- مؤشر المزامنة السحابية -->
+                        <!-- مؤشر المزامنة السحابية المحمية -->
                         <div id="cloud-sync-badge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 text-xs font-extrabold">
                             <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                             <span id="cloud-sync-text" class="hidden md:inline">جاري الاتصال...</span>
@@ -298,7 +299,7 @@
                             <span>إدارة المستخدمين</span>
                         </button>
 
-                        <!-- زر إعدادات الحساب (تغيير كلمة المرور / اسم المستخدم) -->
+                        <!-- زر إعدادات الحساب (تغيير كلمة المرور / اسم العرض) -->
                         <button type="button" onclick="openAccountSettingsModal()"
                             class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#ECEFF5] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] text-xs font-extrabold transition">
                             <i class="fa-solid fa-user-pen text-[#0B1E38]"></i>
@@ -759,7 +760,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- 3. نافذة إعدادات الحساب (تغيير كلمة المرور أو اسم المستخدم لأي مستخدم) -->
+    <!-- 3. نافذة إعدادات الحساب (تغيير كلمة المرور أو اسم العرض لأي مستخدم) -->
     <!-- ===================================================================== -->
     <div id="account-settings-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-[#0B1E38]/75 backdrop-blur-sm p-3 sm:p-6">
         <div class="min-h-full flex items-center justify-center">
@@ -789,7 +790,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور الجديدة *</label>
-                                <input type="password" id="acc-new-pass" required dir="ltr" placeholder="كلمة المرور الجديدة"
+                                <input type="password" id="acc-new-pass" required dir="ltr" placeholder="4 أحرف أو أرقام فأكثر"
                                     class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold text-left focus:outline-none focus:ring-2 focus:ring-[#0B1E38]">
                             </div>
                             <div>
@@ -799,21 +800,24 @@
                             </div>
                         </div>
                         <div class="flex justify-end pt-1">
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs font-extrabold shadow transition">
+                            <button type="submit" id="acc-pass-submit-btn" class="px-4 py-2 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs font-extrabold shadow transition">
                                 حفظ كلمة المرور الجديدة
                             </button>
                         </div>
                     </form>
 
-                    <!-- قسم 2: تغيير اسم المستخدم (يتطلب إدخال كلمة المرور الحالية) -->
+                    <!-- قسم 2: تغيير اسم العرض (يتطلب إدخال كلمة المرور الحالية) -->
                     <form onsubmit="handleChangeOwnUsername(event)" class="bg-[#ECEFF5] p-4 rounded-2xl border border-[#D1D9E6] space-y-3">
                         <h3 class="text-sm font-black text-[#0B1E38] flex items-center gap-2 border-b border-[#D1D9E6] pb-2">
                             <i class="fa-solid fa-id-badge text-[#059669]"></i>
-                            <span>تغيير اسم المستخدم (Username)</span>
+                            <span>تغيير اسم العرض (Display Username)</span>
                         </h3>
+                        <p class="text-[11px] text-slate-600 font-semibold">
+                            يُحدّث اسمك الظاهر في الشريط العلوي والتقارير وسجل الدخول (مع بقاء معرف دخولك الأساسي كما هو).
+                        </p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم المستخدم الجديد *</label>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1">الاسم الجديد *</label>
                                 <input type="text" id="acc-new-username" required dir="ltr" placeholder="new_username"
                                     class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold text-left focus:outline-none focus:ring-2 focus:ring-[#0B1E38]">
                             </div>
@@ -824,8 +828,8 @@
                             </div>
                         </div>
                         <div class="flex justify-end pt-1">
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-extrabold shadow transition">
-                                تحديث اسم المستخدم
+                            <button type="submit" id="acc-user-submit-btn" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-extrabold shadow transition">
+                                تحديث الاسم
                             </button>
                         </div>
                     </form>
@@ -843,7 +847,7 @@
                 <div class="px-5 py-4 bg-[#0B1E38] text-white flex items-center justify-between">
                     <div class="flex items-center gap-2.5">
                         <i class="fa-solid fa-users-gear text-amber-400"></i>
-                        <h2 class="text-base sm:text-lg font-black">لوحة تحكم المسؤول — إدارة المستخدمين</h2>
+                        <h2 class="text-base sm:text-lg font-black">لوحة تحكم المسؤول — إدارة المستخدمين والصلاحيات</h2>
                     </div>
                     <button type="button" onclick="closeAdminUsersModal()" class="p-1.5 rounded-xl hover:bg-white/15 transition">
                         <i class="fa-solid fa-xmark text-lg"></i>
@@ -851,48 +855,21 @@
                 </div>
 
                 <div class="p-5 sm:p-6 space-y-5 max-h-[84vh] overflow-y-auto">
-                    <!-- نموذج إضافة أو تعديل مستخدم -->
-                    <form id="admin-user-form" onsubmit="handleAdminSaveUser(event)" class="bg-[#ECEFF5] p-4 rounded-2xl border border-[#D1D9E6] space-y-3">
-                        <input type="hidden" id="admin-edit-user-id">
-                        <div class="flex items-center justify-between border-b border-[#D1D9E6] pb-2">
-                            <h3 id="admin-user-form-title" class="text-sm font-black text-[#0B1E38]">إضافة مستخدم جديد</h3>
-                            <button type="button" id="admin-cancel-edit-btn" onclick="resetAdminUserForm()" class="hidden text-xs font-bold text-rose-700 hover:underline">
-                                إلغاء التعديل
-                            </button>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1">اسم المستخدم *</label>
-                                <input type="text" id="admin-u-username" required dir="ltr" placeholder="username"
-                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold text-left focus:outline-none focus:ring-2 focus:ring-[#0B1E38]">
-                            </div>
-                            <div>
-                                <label id="admin-u-pass-label" class="block text-xs font-extrabold text-slate-700 mb-1">كلمة المرور / PIN *</label>
-                                <input type="text" id="admin-u-password" required dir="ltr" placeholder="كلمة المرور أو PIN"
-                                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold text-left focus:outline-none focus:ring-2 focus:ring-[#0B1E38]">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-extrabold text-slate-700 mb-1">الصلاحية (Role)</label>
-                                <select id="admin-u-role" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D1D9E6] text-sm font-bold text-[#0B1E38] focus:outline-none">
-                                    <option value="user">User (مستخدم عادي)</option>
-                                    <option value="admin">Admin (مسؤول كامل)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="flex justify-end pt-1">
-                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs sm:text-sm font-extrabold shadow flex items-center gap-2 transition">
-                                <i class="fa-solid fa-user-check text-amber-400"></i>
-                                <span id="admin-u-submit-text">إنشاء المستخدم</span>
-                            </button>
-                        </div>
-                    </form>
+                    <!-- تنبيه أمني حول إضافة مستخدمين جدد في Firebase Auth -->
+                    <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2 text-xs text-amber-950">
+                        <h4 class="font-black text-sm flex items-center gap-1.5 text-amber-900">
+                            <i class="fa-solid fa-shield-halved text-[#D97706]"></i>
+                            لإضافة مستخدم جديد أو إعادة تعيين كلمة مرور مستخدم آخر:
+                        </h4>
+                        <p class="font-semibold leading-relaxed">
+                            بفضل تفعيل <strong>Firebase Authentication</strong> لحماية قاعدة البيانات من الاختراق، يتم إنشاء الحسابات الجديدة أو تغيير كلمات مرور الأعضاء الآخرين مباشرة من لوحة <strong>Firebase Console &rarr; Authentication &rarr; Users</strong> بصيغة <code class="bg-white px-1.5 py-0.5 rounded border border-amber-300 font-mono" dir="ltr">username@shihapi.local</code>، وسيظهر العضو هنا تلقائياً فور أول تسجيل دخول له لتتمكن من التحكم في صلاحياته (Admin / User).
+                        </p>
+                    </div>
 
                     <!-- قائمة المستخدمين المسجلين في السحابة -->
                     <div class="bg-white rounded-2xl border border-[#D1D9E6] overflow-hidden">
                         <div class="px-4 py-3 bg-[#ECEFF5] border-b border-[#D1D9E6] flex items-center justify-between">
-                            <h4 class="text-xs sm:text-sm font-black text-[#0B1E38]">المستخدمون المصرح لهم بالدخول</h4>
+                            <h4 class="text-xs sm:text-sm font-black text-[#0B1E38]">الحسابات النشطة وصلاحياتها</h4>
                             <span id="admin-users-count" class="text-xs font-bold text-slate-600">0 مستخدمين</span>
                         </div>
                         <div class="overflow-x-auto">
@@ -900,9 +877,10 @@
                                 <thead class="bg-[#0B1E38] text-white text-xs">
                                     <tr>
                                         <th class="p-3">اسم المستخدم</th>
+                                        <th class="p-3">معرف الدخول</th>
                                         <th class="p-3">الصلاحية</th>
-                                        <th class="p-3">آخر تحديث</th>
-                                        <th class="p-3">إجراءات المسؤول</th>
+                                        <th class="p-3">آخر نشاط</th>
+                                        <th class="p-3">تغيير الصلاحية</th>
                                     </tr>
                                 </thead>
                                 <tbody id="admin-users-tbody" class="divide-y divide-[#D1D9E6]"></tbody>
@@ -1239,7 +1217,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- البرمجة المنطقية الشاملة: التشفير، المصادقة، إدارة المستخدمين، والسحابة -->
+    <!-- البرمجة المنطقية الشاملة: Firebase Auth + Realtime Database -->
     <!-- ===================================================================== -->
     <script>
         // إعدادات Firebase الخاصة بمشروع SHIHAPI AUTOMOTIVE DEAL TOOL
@@ -1254,29 +1232,32 @@
         };
 
         // مسارات التخزين المحلي والسحابي
-        const STORAGE_CARS_KEY = 'shihapi_cars_cache_v4';
-        const STORAGE_SETTINGS_KEY = 'shihapi_settings_v4';
-        const STORAGE_LOGS_KEY = 'shihapi_logs_cache_v4';
-        const STORAGE_USERS_KEY = 'shihapi_users_cache_v4';
-        const STORAGE_AUTH_SESSION_KEY = 'shihapi_auth_session_v4';
+        const STORAGE_CARS_KEY = 'shihapi_cars_cache_v5';
+        const STORAGE_SETTINGS_KEY = 'shihapi_settings_v5';
+        const STORAGE_LOGS_KEY = 'shihapi_logs_cache_v5';
 
-        const FB_USERS_PATH = 'shihapi_deal_tool/users';
+        const FB_PROFILES_PATH = 'shihapi_deal_tool/profiles';
         const FB_CARS_PATH = 'shihapi_deal_tool/cars';
         const FB_LOGS_PATH = 'shihapi_deal_tool/access_logs';
 
+        const AUTH_DOMAIN_SUFFIX = '@shihapi.local';
+        const ADMIN_LOGIN_EMAIL = 'shihapi@shihapi.local';
+
+        let fbAuth = null;
         let fbDb = null;
-        let usersRef = null;
+        let profilesRef = null;
         let carsRef = null;
         let logsRef = null;
 
         let isCloudConnected = false;
         let initialCloudSyncDone = false;
 
-        let usersMap = {};
+        let profilesMap = {};
         let currentUser = null;
         let cars = [];
         let sessionLogs = [];
         let currentSessionId = null;
+        let heartbeatTimer = null;
 
         let settings = {
             currency: 'AED',
@@ -1322,105 +1303,49 @@
         };
 
         // =====================================================================
-        // دالة التشفير SHA-256 (Web Crypto API + Fallback برمجي كامل للملفات المحلية)
+        // تحويل رمز PIN القصير (مثل 1811) بصيغة 6 خانات متوافقة مع Firebase Auth
         // =====================================================================
-        async function sha256Hex(message) {
-            const str = String(message);
-            if (window.crypto && window.crypto.subtle && window.isSecureContext) {
-                try {
-                    const msgBuffer = new TextEncoder().encode(str);
-                    const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
-                    const hashArray = Array.from(new Uint8Array(hashBuffer));
-                    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-                } catch (e) {
-                    // استخدام البديل البرمجي أدناه
-                }
-            }
-            return pureJsSha256(str);
+        function toFirebasePassword(raw) {
+            const str = String(raw || '');
+            return str.length < 6 ? str.padEnd(6, '0') : str;
         }
 
-        function pureJsSha256(ascii) {
-            function rightRotate(value, amount) {
-                return (value >>> amount) | (value << (32 - amount));
-            }
-            const mathPow = Math.pow;
-            const maxWord = mathPow(2, 32);
-            let result = '';
-            const words = [];
-            const asciiBitLength = ascii.length * 8;
-            const hash = [];
-            const k = [];
-            let primeCounter = 0;
-            const isComposite = {};
+        function toFirebaseEmail(usernameRaw) {
+            const clean = String(usernameRaw || '').trim().toLowerCase();
+            return clean.includes('@') ? clean : `${clean}${AUTH_DOMAIN_SUFFIX}`;
+        }
 
-            for (let candidate = 2; primeCounter < 64; candidate++) {
-                if (!isComposite[candidate]) {
-                    for (let i = 0; i < 313; i += candidate) {
-                        isComposite[i] = candidate;
-                    }
-                    hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-                }
+        function translateFirebaseAuthError(err) {
+            const code = err?.code || '';
+            if (code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-email') {
+                return 'اسم المستخدم أو كلمة المرور / رمز PIN غير صحيحة';
             }
-
-            const utf8 = unescape(encodeURIComponent(ascii));
-            const bitLen = utf8.length * 8;
-            const w = [];
-            for (let i = 0; i < utf8.length; i++) {
-                w[i >> 2] |= (utf8.charCodeAt(i) & 0xff) << (24 - (i % 4) * 8);
+            if (code === 'auth/user-disabled') {
+                return 'تم تعطيل هذا الحساب من قبل المسؤول';
             }
-            w[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
-            w[(((bitLen + 64) >> 9) << 4) + 15] = bitLen;
-
-            for (let j = 0; j < w.length; j += 16) {
-                const oldHash = hash.slice(0);
-                for (let i = 0; i < 64; i++) {
-                    const w15 = w[j + i - 15], w2 = w[j + i - 2];
-                    const a = hash[0], e = hash[4];
-                    const temp1 = hash[7]
-                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
-                        + ((e & hash[5]) ^ ((~e) & hash[6]))
-                        + k[i]
-                        + (w[j + i] = (i < 16) ? w[j + i] : (
-                            w[j + i - 16]
-                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
-                            + w[j + i - 7]
-                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
-                        ) | 0);
-                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
-                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-
-                    hash.unshift((temp1 + temp2) | 0);
-                    hash[4] = (hash[4] + temp1) | 0;
-                    hash.pop();
-                }
-                for (let i = 0; i < 8; i++) {
-                    hash[i] = (hash[i] + oldHash[i]) | 0;
-                }
+            if (code === 'auth/too-many-requests') {
+                return 'تم حظر المحاولات مؤقتاً لكثرة الإدخال الخاطئ، حاول بعد قليل';
             }
-
-            for (let i = 0; i < 8; i++) {
-                for (let j = 3; j + 1; j--) {
-                    const b = (hash[i] >> (j * 8)) & 255;
-                    result += ((b < 16) ? '0' : '') + b.toString(16);
-                }
+            if (code === 'auth/network-request-failed') {
+                return 'تعذر الاتصال بالإنترنت، تحقق من الشبكة وحاول مجدداً';
             }
-            return result;
+            if (code === 'auth/operation-not-allowed') {
+                return 'يرجى تفعيل Email/Password من إعدادات Authentication في Firebase Console';
+            }
+            return err?.message || 'حدث خطأ أثناء المصادقة';
         }
 
         // =====================================================================
         // التهيئة الرئيسية عند تحميل الصفحة
         // =====================================================================
-        document.addEventListener('DOMContentLoaded', async () => {
+        document.addEventListener('DOMContentLoaded', () => {
             buildDiagonalWatermark();
             loadSettings();
             loadCachedDataFirst();
-            await ensureDefaultUsersSeeded();
             renderEmiratesTiersTable();
             calculatePurchasingPower();
             setupEventListeners();
-            initFirebaseCloudSync();
-            restoreSavedLoginSession();
+            initFirebaseAuthAndCloud();
         });
 
         function setupEventListeners() {
@@ -1445,8 +1370,8 @@
             document.getElementById('filter-platform').addEventListener('change', renderCars);
             document.getElementById('sort-by').addEventListener('change', renderCars);
 
-            window.addEventListener('pagehide', recordLogoutTime);
-            window.addEventListener('beforeunload', recordLogoutTime);
+            window.addEventListener('pagehide', () => recordLogoutTime());
+            window.addEventListener('beforeunload', () => recordLogoutTime());
             document.addEventListener('visibilitychange', () => {
                 if (document.visibilityState === 'hidden') {
                     recordLogoutTime();
@@ -1455,45 +1380,7 @@
         }
 
         // =====================================================================
-        // تهيئة الحسابين الافتراضيين (shihapi / 1811 و yousif / levantbitches)
-        // =====================================================================
-        async function buildDefaultUsersObject() {
-            const adminHash = await sha256Hex('1811');
-            const userHash = await sha256Hex('levantbitches');
-            const now = Date.now();
-            return {
-                'user_shihapi': {
-                    id: 'user_shihapi',
-                    username: 'shihapi',
-                    passwordHash: adminHash,
-                    role: 'admin',
-                    updatedAt: now
-                },
-                'user_yousif': {
-                    id: 'user_yousif',
-                    username: 'yousif',
-                    passwordHash: userHash,
-                    role: 'user',
-                    updatedAt: now
-                }
-            };
-        }
-
-        async function ensureDefaultUsersSeeded() {
-            if (!usersMap || Object.keys(usersMap).length === 0) {
-                usersMap = await buildDefaultUsersObject();
-                saveUsersCache();
-            }
-        }
-
-        function saveUsersCache() {
-            try {
-                localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify(usersMap));
-            } catch (e) {}
-        }
-
-        // =====================================================================
-        // الاتصال الحي بـ Firebase Realtime Database (المستخدمون + السيارات + السجلات)
+        // الاتصال الحي بـ Firebase Authentication + Realtime Database
         // =====================================================================
         function updateCloudSyncBadge(connected) {
             isCloudConnected = connected;
@@ -1505,21 +1392,21 @@
             if (connected) {
                 badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-300 text-xs font-extrabold';
                 dot.className = 'w-2 h-2 rounded-full bg-[#059669] animate-pulse';
-                text.textContent = 'متصل بالسحابة • مزامنة حية';
+                text.textContent = 'محمي بـ Auth • مزامنة حية';
                 if (loginStatus) {
-                    loginStatus.innerHTML = '<i class="fa-solid fa-circle-check text-[#059669]"></i><span class="text-[#059669]">السحابة متصلة</span>';
+                    loginStatus.innerHTML = '<i class="fa-solid fa-shield-halved text-[#059669]"></i><span class="text-[#059669]">الخادم المحمي جاهز</span>';
                 }
             } else {
                 badge.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300 text-xs font-extrabold';
                 dot.className = 'w-2 h-2 rounded-full bg-[#D97706]';
-                text.textContent = 'وضع محلي (غير متصل)';
+                text.textContent = 'جاري الربط بالسحابة...';
                 if (loginStatus) {
-                    loginStatus.innerHTML = '<i class="fa-solid fa-wifi text-amber-600"></i><span>وضع محلي</span>';
+                    loginStatus.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-amber-600"></i><span>جاري الربط...</span>';
                 }
             }
         }
 
-        function initFirebaseCloudSync() {
+        function initFirebaseAuthAndCloud() {
             try {
                 if (typeof firebase === 'undefined') {
                     updateCloudSyncBadge(false);
@@ -1528,66 +1415,19 @@
                 if (!firebase.apps.length) {
                     firebase.initializeApp(firebaseConfig);
                 }
+                fbAuth = firebase.auth();
                 fbDb = firebase.database();
-                usersRef = fbDb.ref(FB_USERS_PATH);
-                carsRef = fbDb.ref(FB_CARS_PATH);
-                logsRef = fbDb.ref(FB_LOGS_PATH);
 
                 fbDb.ref('.info/connected').on('value', (snap) => {
                     updateCloudSyncBadge(snap.val() === true);
                 });
 
-                // 1. الاستماع الحي لقائمة المستخدمين (shihapi_deal_tool/users)
-                usersRef.on('value', async (snapshot) => {
-                    const val = snapshot.val();
-                    if (!val || Object.keys(val).length === 0) {
-                        const defaults = await buildDefaultUsersObject();
-                        usersMap = defaults;
-                        saveUsersCache();
-                        usersRef.set(defaults).catch(() => {});
+                // الاستماع لحالة المصادقة الحقيقية من خادم Firebase
+                fbAuth.onAuthStateChanged(async (fbUser) => {
+                    if (fbUser) {
+                        await onFirebaseUserAuthenticated(fbUser);
                     } else {
-                        usersMap = val;
-                        saveUsersCache();
-                        enforceActiveSessionValidity();
-                        renderAdminUsersTable();
-                    }
-                });
-
-                // 2. الاستماع الحي لقائمة السيارات المشتركة (shihapi_deal_tool/cars)
-                carsRef.on('value', (snapshot) => {
-                    const val = snapshot.val();
-                    if (val === null) {
-                        if (!initialCloudSyncDone) {
-                            initialCloudSyncDone = true;
-                            if (cars.length === 0) {
-                                cars = getDefaultSampleCars();
-                            }
-                            syncAllCarsToCloud(cars);
-                        } else {
-                            cars = [];
-                        }
-                    } else {
-                        initialCloudSyncDone = true;
-                        const list = Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
-                        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                        cars = list;
-                    }
-                    saveCarsCache();
-                    if (currentUser) renderApp();
-                });
-
-                // 3. الاستماع الحي لسجل الدخول والخروج والـ IP
-                logsRef.limitToLast(100).on('value', (snapshot) => {
-                    const val = snapshot.val();
-                    if (val) {
-                        const list = Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
-                        list.sort((a, b) => new Date(b.loginTime).getTime() - new Date(a.loginTime).getTime());
-                        sessionLogs = list;
-                        saveLogsCache();
-                        if (currentUser) {
-                            renderSessionLogs();
-                            document.getElementById('nav-logs-badge').textContent = sessionLogs.length;
-                        }
+                        onFirebaseUserSignedOut();
                     }
                 });
             } catch (err) {
@@ -1596,22 +1436,128 @@
             }
         }
 
-        // التحقق اللحظي من صلاحية الجلسة (إذا قام الأدمن بتغيير كلمة المرور أو حذف الحساب)
-        function enforceActiveSessionValidity() {
-            if (!currentUser) return;
-            const liveRecord = usersMap[currentUser.id];
-            if (!liveRecord || liveRecord.passwordHash !== currentUser.passwordHash) {
-                showToast('تم تحديث بيانات حسابك أو صلاحياتك، يرجى تسجيل الدخول مجدداً', 'error');
-                logoutUser(true);
-                return;
-            }
-            // تحديث الاسم أو الدور في الواجهة إذا تغير
-            currentUser = { ...liveRecord };
+        async function onFirebaseUserAuthenticated(fbUser) {
+            const emailLower = (fbUser.email || '').toLowerCase();
+            const loginId = emailLower.split('@')[0] || 'user';
+            const isRootAdmin = emailLower === ADMIN_LOGIN_EMAIL;
+
+            profilesRef = fbDb.ref(FB_PROFILES_PATH);
+            carsRef = fbDb.ref(FB_CARS_PATH);
+            logsRef = fbDb.ref(FB_LOGS_PATH);
+
+            // قراءة أو إنشاء ملف العضو في السحابة بعد المصادقة
+            let existingProfile = null;
+            try {
+                const snap = await profilesRef.child(fbUser.uid).once('value');
+                existingProfile = snap.val();
+            } catch (e) {}
+
+            const resolvedRole = isRootAdmin ? 'admin' : (existingProfile?.role || 'user');
+            const resolvedUsername = existingProfile?.username || fbUser.displayName || loginId;
+
+            currentUser = {
+                uid: fbUser.uid,
+                loginId,
+                email: fbUser.email,
+                username: resolvedUsername,
+                role: resolvedRole,
+                updatedAt: Date.now()
+            };
+
+            profilesRef.child(fbUser.uid).set(currentUser).catch(() => {});
+
+            // إظهار التطبيق وإخفاء شاشة الدخول
+            document.getElementById('login-gate').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
             updateHeaderUserUI();
+
+            // ربط المستمعين الحيين لقاعدة البيانات المحمية (auth != null)
+            attachProtectedDatabaseListeners();
+
+            // بدء تسجيل الجلسة والـ IP
+            if (!currentSessionId) {
+                initSessionTracking();
+            }
+            renderApp();
+        }
+
+        function onFirebaseUserSignedOut() {
+            if (profilesRef) profilesRef.off();
+            if (carsRef) carsRef.off();
+            if (logsRef) logsRef.off();
+            if (heartbeatTimer) {
+                clearInterval(heartbeatTimer);
+                heartbeatTimer = null;
+            }
+
+            currentUser = null;
+            currentSessionId = null;
+
+            closeAccountSettingsModal();
+            closeAdminUsersModal();
+            closeCarModal();
+            closePdfPreviewModal();
+
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-gate').classList.remove('hidden');
+        }
+
+        function attachProtectedDatabaseListeners() {
+            // 1. ملفات الأعضاء والصلاحيات
+            profilesRef.on('value', (snapshot) => {
+                profilesMap = snapshot.val() || {};
+                if (currentUser && profilesMap[currentUser.uid]) {
+                    const liveProf = profilesMap[currentUser.uid];
+                    const isRootAdmin = (currentUser.email || '').toLowerCase() === ADMIN_LOGIN_EMAIL;
+                    currentUser.username = liveProf.username || currentUser.username;
+                    currentUser.role = isRootAdmin ? 'admin' : (liveProf.role || 'user');
+                    updateHeaderUserUI();
+                }
+                renderAdminUsersTable();
+            });
+
+            // 2. قائمة السيارات المشتركة
+            carsRef.on('value', (snapshot) => {
+                const val = snapshot.val();
+                if (val === null) {
+                    if (!initialCloudSyncDone) {
+                        initialCloudSyncDone = true;
+                        if (cars.length === 0) {
+                            cars = getDefaultSampleCars();
+                        }
+                        syncAllCarsToCloud(cars);
+                    } else {
+                        cars = [];
+                    }
+                } else {
+                    initialCloudSyncDone = true;
+                    const list = Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
+                    list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    cars = list;
+                }
+                saveCarsCache();
+                if (currentUser) renderApp();
+            });
+
+            // 3. سجل الدخول والخروج والـ IP
+            logsRef.limitToLast(100).on('value', (snapshot) => {
+                const val = snapshot.val();
+                if (val) {
+                    const list = Array.isArray(val) ? val.filter(Boolean) : Object.values(val).filter(Boolean);
+                    list.sort((a, b) => new Date(b.loginTime).getTime() - new Date(a.loginTime).getTime());
+                    sessionLogs = list;
+                    saveLogsCache();
+                    if (currentUser) {
+                        renderSessionLogs();
+                        document.getElementById('nav-logs-badge').textContent = sessionLogs.length;
+                    }
+                }
+            });
         }
 
         // =====================================================================
-        // نظام تسجيل الدخول والخروج وإدارة الجلسة
+        // نظام تسجيل الدخول والخروج عبر Firebase Auth
         // =====================================================================
         function togglePasswordVisibility(inputId, btn) {
             const input = document.getElementById(inputId);
@@ -1632,6 +1578,8 @@
             const remember = document.getElementById('login-remember').checked;
             const errBox = document.getElementById('login-error-box');
             const errText = document.getElementById('login-error-text');
+            const submitBtn = document.getElementById('login-submit-btn');
+            const submitText = document.getElementById('login-submit-text');
 
             errBox.classList.add('hidden');
 
@@ -1641,67 +1589,33 @@
                 return;
             }
 
-            await ensureDefaultUsersSeeded();
-            const enteredHash = await sha256Hex(passwordRaw);
-            const matchedUser = Object.values(usersMap).find(
-                u => u && u.username && u.username.toLowerCase() === usernameRaw.toLowerCase()
-            );
-
-            if (!matchedUser || matchedUser.passwordHash !== enteredHash) {
-                errText.textContent = 'اسم المستخدم أو كلمة المرور / رمز PIN غير صحيح';
+            if (!fbAuth) {
+                errText.textContent = 'خدمة المصادقة غير متاحة حالياً، أعد تحميل الصفحة';
                 errBox.classList.remove('hidden');
                 return;
             }
 
-            completeUserLogin(matchedUser, remember);
-        }
+            submitBtn.disabled = true;
+            submitText.textContent = 'جاري التحقق من الهوية...';
 
-        function completeUserLogin(userObj, remember = true) {
-            currentUser = { ...userObj };
-            const sessionPayload = JSON.stringify({
-                userId: currentUser.id,
-                username: currentUser.username,
-                passwordHash: currentUser.passwordHash,
-                role: currentUser.role
-            });
-
-            if (remember) {
-                localStorage.setItem(STORAGE_AUTH_SESSION_KEY, sessionPayload);
-            } else {
-                localStorage.removeItem(STORAGE_AUTH_SESSION_KEY);
-                sessionStorage.setItem(STORAGE_AUTH_SESSION_KEY, sessionPayload);
-            }
-
-            document.getElementById('login-gate').classList.add('hidden');
-            document.getElementById('app-shell').classList.remove('hidden');
-            document.getElementById('login-password').value = '';
-
-            updateHeaderUserUI();
-            initSessionTracking();
-            renderApp();
-            showToast(`مرحباً بك، ${currentUser.username}`, 'success');
-        }
-
-        function restoreSavedLoginSession() {
             try {
-                const raw = localStorage.getItem(STORAGE_AUTH_SESSION_KEY) || sessionStorage.getItem(STORAGE_AUTH_SESSION_KEY);
-                if (!raw) return;
-                const saved = JSON.parse(raw);
-                const matched = usersMap[saved.userId] || Object.values(usersMap).find(
-                    u => u.username.toLowerCase() === String(saved.username || '').toLowerCase()
-                );
-                if (matched && matched.passwordHash === saved.passwordHash) {
-                    currentUser = { ...matched };
-                    document.getElementById('login-gate').classList.add('hidden');
-                    document.getElementById('app-shell').classList.remove('hidden');
-                    updateHeaderUserUI();
-                    initSessionTracking();
-                    renderApp();
-                } else {
-                    localStorage.removeItem(STORAGE_AUTH_SESSION_KEY);
-                    sessionStorage.removeItem(STORAGE_AUTH_SESSION_KEY);
-                }
-            } catch (e) {}
+                const persistence = remember
+                    ? firebase.auth.Auth.Persistence.LOCAL
+                    : firebase.auth.Auth.Persistence.SESSION;
+                await fbAuth.setPersistence(persistence);
+
+                const email = toFirebaseEmail(usernameRaw);
+                const fbPass = toFirebasePassword(passwordRaw);
+                await fbAuth.signInWithEmailAndPassword(email, fbPass);
+                showToast('تم تسجيل الدخول وتوثيق الجلسة بنجاح', 'success');
+            } catch (err) {
+                console.error('Auth Login Error:', err);
+                errText.textContent = translateFirebaseAuthError(err);
+                errBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitText.textContent = 'دخول إلى المنصة';
+            }
         }
 
         function updateHeaderUserUI() {
@@ -1726,27 +1640,22 @@
             }
         }
 
-        function logoutUser(silent = false) {
-            recordLogoutTime();
-            currentUser = null;
-            currentSessionId = null;
-            localStorage.removeItem(STORAGE_AUTH_SESSION_KEY);
-            sessionStorage.removeItem(STORAGE_AUTH_SESSION_KEY);
-
-            closeAccountSettingsModal();
-            closeAdminUsersModal();
-            closeCarModal();
-            closePdfPreviewModal();
-
-            document.getElementById('app-shell').classList.add('hidden');
-            document.getElementById('login-gate').classList.remove('hidden');
+        async function logoutUser(silent = false) {
+            await recordLogoutTime();
+            if (fbAuth) {
+                try {
+                    await fbAuth.signOut();
+                } catch (e) {}
+            } else {
+                onFirebaseUserSignedOut();
+            }
             if (!silent) {
-                showToast('تم قفل الجلسة وتسجيل الخروج بنجاح', 'info');
+                showToast('تم قفل الجلسة وتسجيل الخروج بأمان', 'info');
             }
         }
 
         // =====================================================================
-        // إعدادات الحساب الشخصي (تغيير كلمة المرور أو اسم المستخدم لأي مستخدم)
+        // إعدادات الحساب الشخصي (تغيير كلمة المرور أو اسم العرض عبر Firebase Auth)
         // =====================================================================
         function openAccountSettingsModal() {
             if (!currentUser) return;
@@ -1764,17 +1673,14 @@
 
         async function handleChangeOwnPassword(e) {
             e.preventDefault();
-            if (!currentUser) return;
+            const fbUser = fbAuth?.currentUser;
+            if (!fbUser || !currentUser) return;
 
             const oldPass = document.getElementById('acc-old-pass').value;
             const newPass = document.getElementById('acc-new-pass').value;
             const confirmPass = document.getElementById('acc-confirm-pass').value;
+            const btn = document.getElementById('acc-pass-submit-btn');
 
-            const oldHash = await sha256Hex(oldPass);
-            if (oldHash !== currentUser.passwordHash) {
-                showToast('كلمة المرور القديمة غير صحيحة!', 'error');
-                return;
-            }
             if (newPass.length < 4) {
                 showToast('يجب أن تكون كلمة المرور الجديدة 4 أحرف أو أرقام على الأقل', 'error');
                 return;
@@ -1784,101 +1690,76 @@
                 return;
             }
 
-            const newHash = await sha256Hex(newPass);
-            const updatedUser = {
-                ...currentUser,
-                passwordHash: newHash,
-                updatedAt: Date.now()
-            };
+            btn.disabled = true;
+            btn.textContent = 'جاري التحديث...';
 
-            usersMap[updatedUser.id] = updatedUser;
-            currentUser = updatedUser;
-            saveUsersCache();
-            if (usersRef) {
-                await usersRef.child(updatedUser.id).set(updatedUser);
+            try {
+                const credential = firebase.auth.EmailAuthProvider.credential(fbUser.email, toFirebasePassword(oldPass));
+                await fbUser.reauthenticateWithCredential(credential);
+                await fbUser.updatePassword(toFirebasePassword(newPass));
+
+                closeAccountSettingsModal();
+                showToast('تم تغيير كلمة المرور في خوادم Firebase بنجاح!', 'success');
+            } catch (err) {
+                console.error('Update Password Error:', err);
+                showToast(translateFirebaseAuthError(err), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'حفظ كلمة المرور الجديدة';
             }
-
-            // تحديث الجلسة المحفوظة على هذا الجهاز
-            const sessionPayload = JSON.stringify({
-                userId: currentUser.id,
-                username: currentUser.username,
-                passwordHash: currentUser.passwordHash,
-                role: currentUser.role
-            });
-            if (localStorage.getItem(STORAGE_AUTH_SESSION_KEY)) {
-                localStorage.setItem(STORAGE_AUTH_SESSION_KEY, sessionPayload);
-            } else {
-                sessionStorage.setItem(STORAGE_AUTH_SESSION_KEY, sessionPayload);
-            }
-
-            closeAccountSettingsModal();
-            showToast('تم تغيير كلمة المرور ومزامنتها على جميع أجهزتك!', 'success');
         }
 
         async function handleChangeOwnUsername(e) {
             e.preventDefault();
-            if (!currentUser) return;
+            const fbUser = fbAuth?.currentUser;
+            if (!fbUser || !currentUser) return;
 
             const newUsername = document.getElementById('acc-new-username').value.trim();
             const verifyPass = document.getElementById('acc-username-pass').value;
+            const btn = document.getElementById('acc-user-submit-btn');
 
-            const verifyHash = await sha256Hex(verifyPass);
-            if (verifyHash !== currentUser.passwordHash) {
-                showToast('كلمة المرور غير صحيحة لتأكيد تغيير اسم المستخدم!', 'error');
-                return;
-            }
-            if (newUsername.length < 3 || /\s/.test(newUsername)) {
-                showToast('اسم المستخدم يجب أن يكون 3 أحرف على الأقل وبدون مسافات', 'error');
+            if (newUsername.length < 3) {
+                showToast('الاسم يجب أن يكون 3 أحرف على الأقل', 'error');
                 return;
             }
 
-            const duplicate = Object.values(usersMap).find(
-                u => u.id !== currentUser.id && u.username.toLowerCase() === newUsername.toLowerCase()
-            );
-            if (duplicate) {
-                showToast('اسم المستخدم هذا مستخدم بالفعل لحساب آخر', 'error');
-                return;
+            btn.disabled = true;
+            btn.textContent = 'جاري التحديث...';
+
+            try {
+                const credential = firebase.auth.EmailAuthProvider.credential(fbUser.email, toFirebasePassword(verifyPass));
+                await fbUser.reauthenticateWithCredential(credential);
+                await fbUser.updateProfile({ displayName: newUsername });
+
+                currentUser.username = newUsername;
+                currentUser.updatedAt = Date.now();
+                if (profilesRef) {
+                    await profilesRef.child(fbUser.uid).update({
+                        username: newUsername,
+                        updatedAt: currentUser.updatedAt
+                    });
+                }
+
+                updateHeaderUserUI();
+                closeAccountSettingsModal();
+                showToast(`تم تحديث اسم العرض إلى "${newUsername}" بنجاح!`, 'success');
+            } catch (err) {
+                console.error('Update Username Error:', err);
+                showToast(translateFirebaseAuthError(err), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'تحديث الاسم';
             }
-
-            const updatedUser = {
-                ...currentUser,
-                username: newUsername,
-                updatedAt: Date.now()
-            };
-
-            usersMap[updatedUser.id] = updatedUser;
-            currentUser = updatedUser;
-            saveUsersCache();
-            if (usersRef) {
-                await usersRef.child(updatedUser.id).set(updatedUser);
-            }
-
-            const sessionPayload = JSON.stringify({
-                userId: currentUser.id,
-                username: currentUser.username,
-                passwordHash: currentUser.passwordHash,
-                role: currentUser.role
-            });
-            if (localStorage.getItem(STORAGE_AUTH_SESSION_KEY)) {
-                localStorage.setItem(STORAGE_AUTH_SESSION_KEY, sessionPayload);
-            } else {
-                sessionStorage.setItem(STORAGE_AUTH_SESSION_KEY, sessionPayload);
-            }
-
-            updateHeaderUserUI();
-            closeAccountSettingsModal();
-            showToast(`تم تغيير اسم المستخدم إلى "${newUsername}" بنجاح!`, 'success');
         }
 
         // =====================================================================
-        // لوحة إدارة المستخدمين (خاصة بالأدمن shihapi فقط)
+        // لوحة إدارة المستخدمين والصلاحيات (خاصة بالأدمن shihapi فقط)
         // =====================================================================
         function openAdminUsersModal() {
             if (!currentUser || currentUser.role !== 'admin') {
                 showToast('هذه الصلاحية متاحة للمسؤول (Admin) فقط', 'error');
                 return;
             }
-            resetAdminUserForm();
             renderAdminUsersTable();
             document.getElementById('admin-users-modal').classList.remove('hidden');
         }
@@ -1887,112 +1768,26 @@
             document.getElementById('admin-users-modal').classList.add('hidden');
         }
 
-        function resetAdminUserForm() {
-            document.getElementById('admin-user-form').reset();
-            document.getElementById('admin-edit-user-id').value = '';
-            document.getElementById('admin-user-form-title').textContent = 'إضافة مستخدم جديد';
-            document.getElementById('admin-u-pass-label').textContent = 'كلمة المرور / PIN *';
-            document.getElementById('admin-u-password').required = true;
-            document.getElementById('admin-u-password').placeholder = 'كلمة المرور أو PIN';
-            document.getElementById('admin-u-submit-text').textContent = 'إنشاء المستخدم';
-            document.getElementById('admin-cancel-edit-btn').classList.add('hidden');
-        }
-
-        function editUserAsAdmin(userId) {
+        async function toggleUserRoleAsAdmin(targetUid) {
             if (!currentUser || currentUser.role !== 'admin') return;
-            const u = usersMap[userId];
-            if (!u) return;
+            const target = profilesMap[targetUid];
+            if (!target) return;
 
-            document.getElementById('admin-edit-user-id').value = u.id;
-            document.getElementById('admin-u-username').value = u.username;
-            document.getElementById('admin-u-password').value = '';
-            document.getElementById('admin-u-password').required = false;
-            document.getElementById('admin-u-password').placeholder = 'اتركه فارغاً للإبقاء على الحالية';
-            document.getElementById('admin-u-pass-label').textContent = 'تعيين كلمة مرور جديدة (اختياري)';
-            document.getElementById('admin-u-role').value = u.role || 'user';
-
-            document.getElementById('admin-user-form-title').textContent = `تعديل بيانات: ${u.username}`;
-            document.getElementById('admin-u-submit-text').textContent = 'حفظ التعديلات';
-            document.getElementById('admin-cancel-edit-btn').classList.remove('hidden');
-        }
-
-        async function handleAdminSaveUser(e) {
-            e.preventDefault();
-            if (!currentUser || currentUser.role !== 'admin') return;
-
-            const editId = document.getElementById('admin-edit-user-id').value;
-            const username = document.getElementById('admin-u-username').value.trim();
-            const password = document.getElementById('admin-u-password').value;
-            const role = document.getElementById('admin-u-role').value;
-
-            if (username.length < 3 || /\s/.test(username)) {
-                showToast('اسم المستخدم يجب أن يكون 3 أحرف على الأقل وبدون مسافات', 'error');
+            if ((target.email || '').toLowerCase() === ADMIN_LOGIN_EMAIL) {
+                showToast('حساب المسؤول الرئيسي (shihapi) يظل Admin دائماً', 'info');
                 return;
             }
 
-            const duplicate = Object.values(usersMap).find(
-                u => u.id !== editId && u.username.toLowerCase() === username.toLowerCase()
-            );
-            if (duplicate) {
-                showToast('اسم المستخدم هذا موجود بالفعل!', 'error');
-                return;
-            }
-
-            if (editId) {
-                const existing = usersMap[editId];
-                if (!existing) return;
-
-                // منع الأدمن من إزالة صلاحية الأدمن عن نفسه إذا كان هو الأدمن الوحيد
-                if (editId === currentUser.id && role !== 'admin') {
-                    const otherAdmins = Object.values(usersMap).filter(u => u.id !== editId && u.role === 'admin');
-                    if (otherAdmins.length === 0) {
-                        showToast('لا يمكن إزالة صلاحية Admin عن حسابك لأنه المسؤول الوحيد!', 'error');
-                        return;
-                    }
-                }
-
-                const newHash = password ? await sha256Hex(password) : existing.passwordHash;
-                const updated = {
-                    ...existing,
-                    username,
-                    passwordHash: newHash,
-                    role,
+            const nextRole = target.role === 'admin' ? 'user' : 'admin';
+            try {
+                await profilesRef.child(targetUid).update({
+                    role: nextRole,
                     updatedAt: Date.now()
-                };
-
-                usersMap[editId] = updated;
-                saveUsersCache();
-                if (usersRef) await usersRef.child(editId).set(updated);
-
-                if (editId === currentUser.id) {
-                    currentUser = { ...updated };
-                    updateHeaderUserUI();
-                }
-
-                showToast(`تم تحديث حساب "${username}" بنجاح`, 'success');
-            } else {
-                if (password.length < 4) {
-                    showToast('كلمة المرور يجب أن تكون 4 أحرف أو أرقام على الأقل', 'error');
-                    return;
-                }
-                const newId = 'user_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
-                const newHash = await sha256Hex(password);
-                const newUserObj = {
-                    id: newId,
-                    username,
-                    passwordHash: newHash,
-                    role,
-                    updatedAt: Date.now()
-                };
-
-                usersMap[newId] = newUserObj;
-                saveUsersCache();
-                if (usersRef) await usersRef.child(newId).set(newUserObj);
-                showToast(`تم إنشاء المستخدم "${username}" بنجاح!`, 'success');
+                });
+                showToast(`تم تغيير صلاحية ${target.username} إلى ${nextRole.toUpperCase()}`, 'success');
+            } catch (err) {
+                showToast('تعذر تحديث الصلاحية', 'error');
             }
-
-            resetAdminUserForm();
-            renderAdminUsersTable();
         }
 
         function renderAdminUsersTable() {
@@ -2000,17 +1795,21 @@
             const countEl = document.getElementById('admin-users-count');
             if (!tbody) return;
 
-            const list = Object.values(usersMap).filter(Boolean);
+            const list = Object.values(profilesMap).filter(Boolean);
             countEl.textContent = `${list.length} مستخدمين`;
 
             tbody.innerHTML = list.map(u => {
-                const isSelf = currentUser && u.id === currentUser.id;
+                const isSelf = currentUser && u.uid === currentUser.uid;
+                const isRoot = (u.email || '').toLowerCase() === ADMIN_LOGIN_EMAIL;
                 const isAdmin = u.role === 'admin';
                 return `
                 <tr class="hover:bg-[#ECEFF5]/60">
                     <td class="p-3 font-extrabold text-[#0B1E38] brand-en">
                         ${escapeHTML(u.username)}
                         ${isSelf ? '<span class="mr-1.5 text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-sans">أنت</span>' : ''}
+                    </td>
+                    <td class="p-3 font-mono text-xs text-slate-600" dir="ltr">
+                        ${escapeHTML(u.loginId || '')}
                     </td>
                     <td class="p-3">
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black ${isAdmin ? 'bg-[#0B1E38] text-amber-300' : 'bg-[#ECEFF5] text-[#0B1E38] border border-[#D1D9E6]'}">
@@ -2021,18 +1820,12 @@
                         ${u.updatedAt ? formatDateTimeFull(new Date(u.updatedAt).toISOString()) : '—'}
                     </td>
                     <td class="p-3">
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="editUserAsAdmin('${u.id}')"
+                        ${!isRoot ? `
+                            <button type="button" onclick="toggleUserRoleAsAdmin('${u.uid}')"
                                 class="px-2.5 py-1.5 rounded-lg bg-[#ECEFF5] hover:bg-white border border-[#D1D9E6] text-xs font-extrabold text-[#0B1E38] transition">
-                                <i class="fa-solid fa-pen-to-square"></i> تعديل
+                                ${isAdmin ? 'تحويل إلى User' : 'ترقية إلى Admin'}
                             </button>
-                            ${!isSelf ? `
-                                <button type="button" onclick="openConfirmModal('deleteUser', '${u.id}')"
-                                    class="px-2.5 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-xs font-extrabold text-rose-800 transition">
-                                    <i class="fa-solid fa-trash-can"></i> حذف
-                                </button>
-                            ` : ''}
-                        </div>
+                        ` : '<span class="text-[11px] font-bold text-slate-400">المسؤول الرئيسي</span>'}
                     </td>
                 </tr>
                 `;
@@ -2136,6 +1929,7 @@
 
             const newSession = {
                 id: currentSessionId,
+                uid: currentUser.uid,
                 username: currentUser.username,
                 role: currentUser.role,
                 loginTime: nowIso,
@@ -2154,8 +1948,9 @@
             renderSessionLogs();
             syncSingleLogToCloud(newSession);
 
-            setInterval(() => {
-                if (!currentSessionId) return;
+            if (heartbeatTimer) clearInterval(heartbeatTimer);
+            heartbeatTimer = setInterval(() => {
+                if (!currentSessionId || !currentUser) return;
                 const active = sessionLogs.find(s => s.id === currentSessionId);
                 if (active) {
                     active.lastActive = new Date().toISOString();
@@ -2200,7 +1995,7 @@
             syncSingleLogToCloud(sessionObj);
         }
 
-        function recordLogoutTime() {
+        async function recordLogoutTime() {
             if (!currentSessionId) return;
             const active = sessionLogs.find(s => s.id === currentSessionId);
             if (active) {
@@ -2208,12 +2003,16 @@
                 active.logoutTime = nowIso;
                 active.lastActive = nowIso;
                 saveLogsCache();
-                syncSingleLogToCloud(active);
+                if (logsRef && active.id) {
+                    try {
+                        await logsRef.child(active.id).set(active);
+                    } catch (e) {}
+                }
             }
         }
 
         function syncSingleLogToCloud(logObj) {
-            if (logsRef && logObj && logObj.id) {
+            if (logsRef && logObj && logObj.id && fbAuth?.currentUser) {
                 logsRef.child(logObj.id).set(logObj).catch(() => {});
             }
         }
@@ -2430,11 +2229,6 @@
 
         function loadCachedDataFirst() {
             try {
-                const savedUsers = localStorage.getItem(STORAGE_USERS_KEY);
-                if (savedUsers) usersMap = JSON.parse(savedUsers);
-            } catch (e) { usersMap = {}; }
-
-            try {
                 const savedCars = localStorage.getItem(STORAGE_CARS_KEY);
                 if (savedCars) cars = JSON.parse(savedCars);
             } catch (e) { cars = []; }
@@ -2453,7 +2247,7 @@
 
         function syncAllCarsToCloud(carsArray) {
             saveCarsCache();
-            if (!carsRef) return;
+            if (!carsRef || !fbAuth?.currentUser) return;
             const payload = {};
             carsArray.forEach(c => {
                 if (c && c.id) payload[c.id] = c;
@@ -2463,14 +2257,14 @@
 
         function upsertSingleCarToCloud(carObj) {
             saveCarsCache();
-            if (carsRef && carObj && carObj.id) {
+            if (carsRef && carObj && carObj.id && fbAuth?.currentUser) {
                 carsRef.child(carObj.id).set(carObj).catch(() => {});
             }
         }
 
         function deleteSingleCarFromCloud(carId) {
             saveCarsCache();
-            if (carsRef && carId) {
+            if (carsRef && carId && fbAuth?.currentUser) {
                 carsRef.child(carId).remove().catch(() => {});
             }
         }
@@ -3510,26 +3304,13 @@
                     const active = sessionLogs.find(s => s.id === currentSessionId);
                     sessionLogs = active ? [active] : [];
                     saveLogsCache();
-                    if (logsRef) {
+                    if (logsRef && fbAuth?.currentUser) {
                         const payload = {};
                         if (active) payload[active.id] = active;
                         logsRef.set(Object.keys(payload).length > 0 ? payload : null).catch(() => {});
                     }
                     renderSessionLogs();
                     showToast('تم مسح السجلات السابقة', 'info');
-                };
-            } else if (type === 'deleteUser') {
-                const targetUser = usersMap[targetId];
-                title.textContent = 'حذف حساب مستخدم';
-                msg.textContent = `سيتم حذف حساب "${targetUser?.username || ''}" وإغلاق جلسته فوراً على جميع الأجهزة. هل تريد المتابعة؟`;
-                pendingConfirmAction = async () => {
-                    delete usersMap[targetId];
-                    saveUsersCache();
-                    if (usersRef) {
-                        await usersRef.child(targetId).remove().catch(() => {});
-                    }
-                    renderAdminUsersTable();
-                    showToast('تم حذف المستخدم بنجاح', 'info');
                 };
             }
 
