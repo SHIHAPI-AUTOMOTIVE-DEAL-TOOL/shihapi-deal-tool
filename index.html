@@ -3065,8 +3065,31 @@
                     console.error('ExcelJS Error:', err);
                 }
             }
-        }
+
+            // SheetJS Fallback (if ExcelJS fails)
             if (typeof XLSX !== 'undefined') {
+                const rows = cars.map((c, index) => {
+                    const fin = getCarFinancials(c);
+                    const normStatus = (c.status === 'lost' || c.status === 'skipped') ? 'lost_skipped' : c.status;
+                    return {
+                        '#': index + 1,
+                        'السيارة والموديل': c.title || '',
+                        'رقم اللوت (Lot)': c.lot || '',
+                        'منصة المزاد': getCarDisplayPlatform(c),
+                        'موعد المزاد': c.date ? formatAuctionDate(c.date) : 'غير محدد',
+                        'الحالة': statusConfig[normStatus]?.label || c.status,
+                        'العداد': c.mileage ? `${Number(c.mileage).toLocaleString('en-US')} ${c.mileageUnit || 'كم'}` : '',
+                        'رقم الشاسيه (VIN)': c.vin || '',
+                        'المحرك': c.engine || '',
+                        'حالة الضرر': c.damage || '',
+                        'المواصفات': c.specs || '',
+                        [`أقصى مزايدة (${curSym})`]: Math.round(fin.maxBid),
+                        [`شامل الضريبة (${curSym})`]: Math.round(fin.maxAfterTax),
+                        [`المدفوع فعلياً (${curSym})`]: Math.round(fin.actualPaid),
+                        [`البيع المتوقع (${curSym})`]: Math.round(c.resalePrice || 0),
+                        [`صافي الربح (${curSym})`]: Math.round(fin.effectiveProfit)
+                    };
+                });
                 const ws = XLSX.utils.json_to_sheet(rows);
                 ws['!dir'] = 'rtl';
                 const wb = XLSX.utils.book_new();
