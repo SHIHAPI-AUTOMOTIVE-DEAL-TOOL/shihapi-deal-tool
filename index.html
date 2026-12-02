@@ -20,7 +20,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <!-- SheetJS (Excel .xlsx Export) CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script> 
+    <!-- html2pdf.js (Direct PDF File Download) CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
     <!-- ExcelJS (Styled Excel + Embedded Logo.jpg Export) CDN -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -1931,9 +1933,10 @@
         function formatDateTimeFull(isoStr) {
             if (!isoStr) return 'نشطة الآن...';
             const d = new Date(isoStr);
-            return d.toLocaleString('ar-EG', {
+            return d.toLocaleString('en-GB', {
                 year: 'numeric', month: '2-digit', day: '2-digit',
-                hour: '2-digit', minute: '2-digit', second: '2-digit'
+                hour: '2-digit', minute: '2-digit', second: '2-digit',
+                hour12: true
             });
         }
 
@@ -2218,7 +2221,7 @@
                 return `
                 <tr class="${isActive ? 'bg-amber-200/85 font-black text-[#0B1E38]' : 'text-slate-700 font-semibold'}">
                     <td class="p-2.5">${t.label}</td>
-                    <td class="p-2.5 font-mono">${t.isPercent ? '1% من سعر البيع' : `${t.fee.toLocaleString()} AED`}</td>
+                    <td class="p-2.5 font-mono">${t.isPercent ? '1% من سعر البيع' : `${t.fee.toLocaleString('en-US')} AED`}</td>
                 </tr>
                 `;
             }).join('');
@@ -2550,7 +2553,7 @@
         function formatAuctionDate(dateStr) {
             if (!dateStr) return 'غير محدد';
             try {
-                return new Date(dateStr).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                return new Date(dateStr).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
             } catch (e) {
                 return dateStr;
             }
@@ -2605,7 +2608,7 @@
 
                         <div class="space-y-1 text-xs text-slate-700 font-semibold">
                             <div class="flex flex-wrap gap-x-3 gap-y-1">
-                                ${car.mileage ? `<span class="flex items-center gap-1"><i class="fa-solid fa-gauge-high text-[#0B1E38]"></i> ${Number(car.mileage).toLocaleString()} ${car.mileageUnit || 'كم'}</span>` : ''}
+                                ${car.mileage ? `<span class="flex items-center gap-1"><i class="fa-solid fa-gauge-high text-[#0B1E38]"></i> ${Number(car.mileage).toLocaleString('en-US')} ${car.mileageUnit || 'كم'}</span>` : ''}
                                 ${car.engine ? `<span class="flex items-center gap-1"><i class="fa-solid fa-gears text-[#0B1E38]"></i> ${escapeHTML(car.engine)}</span>` : ''}
                             </div>
                             ${car.damage ? `
@@ -2979,39 +2982,90 @@
         // =====================================================================
         // التصدير المزدوج: Excel (.xlsx) و PDF عبر html2pdf.js
         // =====================================================================
-        function exportCarsExcel() {
+        async function exportCarsExcel() {
             if (cars.length === 0) {
                 showToast('قائمة السيارات فارغة، لا توجد بيانات للتصدير', 'error');
                 return;
             }
 
             const curSym = currencyConfig[settings.currency]?.symbol || 'AED';
-            const rows = cars.map((c, index) => {
-                const fin = getCarFinancials(c);
-                const normStatus = (c.status === 'lost' || c.status === 'skipped') ? 'lost_skipped' : c.status;
-                return {
-                    '#': index + 1,
-                    'السيارة والموديل': c.title,
-                    'رقم اللوت (Lot)': c.lot,
-                    'منصة المزاد': getCarDisplayPlatform(c),
-                    'موعد المزاد': c.date || 'غير محدد',
-                    'الحالة': statusConfig[normStatus]?.label || c.status,
-                    'العداد': c.mileage ? `${c.mileage} ${c.mileageUnit}` : '',
-                    'رقم الشاسيه (VIN)': c.vin || '',
-                    'المحرك': c.engine || '',
-                    'حالة الضرر': c.damage || '',
-                    'المواصفات': c.specs || '',
-                    [`أقصى مزايدة (${curSym})`]: Math.round(fin.maxBid),
-                    [`أقصى مزايدة شاملة الضريبة (${curSym})`]: Math.round(fin.maxAfterTax),
-                    [`المدفوع فعلياً بعد الضريبة (${curSym})`]: Math.round(fin.actualPaid),
-                    [`مصاريف إضافية (${curSym})`]: Math.round(c.extraCosts || 0),
-                    [`سعر البيع المتوقع (${curSym})`]: Math.round(c.resalePrice || 0),
-                    [`صافي الربح المتوقع (${curSym})`]: Math.round(fin.effectiveProfit),
-                    'العائد ROI %': `${fin.roi.toFixed(1)}%`,
-                    'رابط المزاد': c.url || ''
-                };
-            });
 
+            if (typeof ExcelJS !== 'undefined') {
+                try {
+                    const wb = new ExcelJS.Workbook();
+                    const ws = wb.addWorksheet('SHIHAPI Deals', {
+                        views: [{ rightToLeft: true }]
+                    });
+
+                    ws.mergeCells('A1:P1');
+                    const titleCell = ws.getCell('A1');
+                    titleCell.value = 'SHIHAPI AUTOMOTIVE DEAL TOOL — كشف صفقات المزادات';
+                    titleCell.font = { name: 'Cairo', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+                    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1E38' } };
+                    titleCell.alignment = { vertical: 'middle', horizontal: 'center' };
+                    ws.getRow(1).height = 34;
+
+                    const headers = [
+                        '#', 'السيارة والموديل', 'رقم اللوت (Lot)', 'منصة المزاد',
+                        'موعد المزاد', 'الحالة', 'العداد', 'رقم الشاسيه (VIN)',
+                        'المحرك', 'حالة الضرر', 'المواصفات',
+                        `أقصى مزايدة (${curSym})`, `شامل الضريبة (${curSym})`,
+                        `المدفوع فعلياً (${curSym})`, `البيع المتوقع (${curSym})`,
+                        `صافي الربح (${curSym})`
+                    ];
+
+                    const headerRow = ws.addRow(headers);
+                    headerRow.height = 26;
+                    headerRow.eachCell((cell) => {
+                        cell.font = { name: 'Cairo', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF163258' } };
+                        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                    });
+
+                    cars.forEach((c, index) => {
+                        const fin = getCarFinancials(c);
+                        const normStatus = (c.status === 'lost' || c.status === 'skipped') ? 'lost_skipped' : c.status;
+                        const row = ws.addRow([
+                            index + 1,
+                            c.title || '',
+                            c.lot || '',
+                            getCarDisplayPlatform(c),
+                            c.date ? formatAuctionDate(c.date) : 'غير محدد',
+                            statusConfig[normStatus]?.label || c.status,
+                            c.mileage ? `${Number(c.mileage).toLocaleString('en-US')} ${c.mileageUnit || 'كم'}` : '',
+                            c.vin || '',
+                            c.engine || '',
+                            c.damage || '',
+                            c.specs || '',
+                            Math.round(fin.maxBid),
+                            Math.round(fin.maxAfterTax),
+                            Math.round(fin.actualPaid),
+                            Math.round(c.resalePrice || 0),
+                            Math.round(fin.effectiveProfit)
+                        ]);
+                        row.eachCell((cell, colNum) => {
+                            cell.font = { name: 'Cairo', size: 10, bold: colNum === 2 || colNum === 16 };
+                            cell.alignment = { vertical: 'middle', horizontal: colNum === 2 || colNum === 11 ? 'right' : 'center' };
+                            if (colNum >= 12) cell.numFmt = '#,##0';
+                        });
+                    });
+
+                    ws.columns.forEach((col, i) => {
+                        col.width = [6, 28, 16, 24, 20, 16, 16, 20, 22, 24, 30, 18, 18, 18, 18, 18][i] || 16;
+                    });
+
+                    const buffer = await wb.xlsx.writeBuffer();
+                    downloadBlob(
+                        new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+                        `SHIHAPI_Automotive_Deals_${new Date().toISOString().slice(0, 10)}.xlsx`
+                    );
+                    showToast('تم تصدير ملف Excel (.xlsx) بنجاح!', 'success');
+                    return;
+                } catch (err) {
+                    console.error('ExcelJS Error:', err);
+                }
+            }
+        }
             if (typeof XLSX !== 'undefined') {
                 const ws = XLSX.utils.json_to_sheet(rows);
                 ws['!dir'] = 'rtl';
@@ -3080,7 +3134,7 @@
                 const normStatus = (car.status === 'lost' || car.status === 'skipped') ? 'lost_skipped' : car.status;
                 const stLabel = statusConfig[normStatus]?.label || car.status;
                 const specsLine = [
-                    car.mileage ? `العداد: ${Number(car.mileage).toLocaleString()} ${car.mileageUnit || 'كم'}` : '',
+                    car.mileage ? `العداد: ${Number(car.mileage).toLocaleString('en-US')} ${car.mileageUnit || 'كم'}` : '',
                     car.engine ? `المحرك: ${car.engine}` : '',
                     car.vin ? `VIN: ${car.vin}` : ''
                 ].filter(Boolean).join(' | ');
@@ -3139,7 +3193,7 @@
                             </div>
                         </div>
                         <div style="text-align: left; font-size: 11px; color: #0B1E38; font-weight: 700; line-height: 1.6;">
-                            <div>تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit' })}</div>
+                            <div>تاريخ التقرير: ${new Date().toLocaleDateString('en-GB', { year: 'numeric', month: '2-digit', day: '2-digit' })}</div>
                             <div>عملة التقرير: <strong>${settings.currency}</strong> • بواسطة: <strong>${escapeHTML(currentUser?.username || '')}</strong></div>
                             <div dir="ltr" style="font-family: monospace; font-size: 10px; color: #475569;">IP: ${escapeHTML(activeSess?.ip || 'Cloud')}</div>
                         </div>
@@ -3195,7 +3249,7 @@
 
                     <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid #CBD5E1; display: flex; justify-content: space-between; font-size: 10px; color: #475569; font-weight: 700;">
                         <span>SHIHAPI AUTOMOTIVE DEAL TOOL — Official Deal &amp; Auction Report</span>
-                        <span>الموقع: ${escapeHTML(activeSess?.location || '—')} | وقت التصدير: ${new Date().toLocaleTimeString('ar-EG')}</span>
+                        <span>الموقع: ${escapeHTML(activeSess?.location || '—')} | وقت التصدير: ${new Date().toLocaleTimeString('en-GB', { hour12: true })}</span>
                     </div>
                 </div>
             `;
