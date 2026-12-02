@@ -22,8 +22,8 @@
     <!-- SheetJS (Excel .xlsx Export) CDN -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-    <!-- html2pdf.js CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- ExcelJS (Styled Excel + Embedded Logo.jpg Export) CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 
     <!-- Firebase v10 Compat SDKs (App + Auth + Realtime Database) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -244,7 +244,7 @@
                         <span>اللغة / Language</span>
                     </span>
                     <select id="login-lang-select" onchange="setAppLanguage(this.value)" class="bg-transparent text-xs font-extrabold text-[#0B1E38] focus:outline-none cursor-pointer">
-                        <option value="ar">🇸🇦 العربية</option>
+                        <option value="ar">🇶🇦 العربية</option>
                         <option value="en">🇬🇧 English</option>
                         <option value="de">🇩🇪 Deutsch</option>
                         <option value="fr">🇫🇷 Français</option>
@@ -3400,20 +3400,20 @@
         }
     </script>
     <!-- ===================================================================== -->
-    <!-- محرك الترجمة الفورية (AR / EN / DE / FR / IT / RU) -->
+    <!-- محرك الترجمة الشامل لجميع أجزاء المنصة (QA AR / EN / DE / FR / IT / RU) -->
     <!-- ===================================================================== -->
     <script>
-        const STORAGE_LANG_KEY = 'shihapi_lang_v1';
+        const STORAGE_LANG_KEY = 'shihapi_lang_v2';
         let currentLang = localStorage.getItem(STORAGE_LANG_KEY) || 'ar';
 
-        const I18N_DICT = {
+        const FULL_DICT = {
             // --- Login & Auth ---
             "منصة إدارة صفقات مزادات السيارات وحاسبة القوة الشرائية الحقيقية": {
                 en: "Automotive Auction Deal Management & True Purchasing Power Platform",
                 de: "Plattform für Autoauktions-Deals & echte Kaufkraftberechnung",
-                fr: "Plateforme de gestion d'enchères auto & calcul du pouvoir d'achat réel",
-                it: "Piattaforma gestione aste auto e calcolo reale del potere d'acquisto",
-                ru: "Платформа управления автоаукционами и расчёта реальной покупательной способности"
+                fr: "Plateforme de gestion d'enchères auto & pouvoir d'achat réel",
+                it: "Piattaforma gestione aste auto e potere d'acquisto reale",
+                ru: "Платформа управления автоаукционами и расчёта покупательной способности"
             },
             "حماية مزدوجة — Firebase Auth + Encrypted Cloud": {
                 en: "Double Protection — Firebase Auth + Encrypted Cloud",
@@ -3422,128 +3422,68 @@
                 it: "Doppia protezione — Firebase Auth + Cloud crittografato",
                 ru: "Двойная защита — Firebase Auth + Зашифрованное облако"
             },
-            "اسم المستخدم (Username)": {
-                en: "Username", de: "Benutzername", fr: "Nom d'utilisateur", it: "Nome utente", ru: "Имя пользователя"
-            },
-            "كلمة المرور أو رمز PIN": {
-                en: "Password or PIN Code", de: "Passwort oder PIN-Code", fr: "Mot de passe ou code PIN", it: "Password o codice PIN", ru: "Пароль или PIN-код"
-            },
-            "تذكر دخولي على هذا الجهاز": {
-                en: "Remember me on this device", de: "Auf diesem Gerät angemeldet bleiben", fr: "Rester connecté sur cet appareil", it: "Ricordami su questo dispositivo", ru: "Запомнить меня на этом устройстве"
-            },
-            "جاري الربط...": {
-                en: "Connecting...", de: "Verbinde...", fr: "Connexion...", it: "Connessione...", ru: "Подключение..."
-            },
-            "الخادم المحمي جاهز": {
-                en: "Protected Server Ready", de: "Geschützter Server bereit", fr: "Serveur protégé prêt", it: "Server protetto pronto", ru: "Защищённый сервер готов"
-            },
-            "دخول إلى المنصة": {
-                en: "Sign In to Platform", de: "Bei der Plattform anmelden", fr: "Se connecter à la plateforme", it: "Accedi alla piattaforma", ru: "Войти на платформу"
-            },
-            "جاري التحقق من الهوية...": {
-                en: "Verifying identity...", de: "Identität wird überprüft...", fr: "Vérification...", it: "Verifica in corso...", ru: "Проверка данных..."
-            },
+            "اسم المستخدم (Username)": { en: "Username", de: "Benutzername", fr: "Nom d'utilisateur", it: "Nome utente", ru: "Имя пользователя" },
+            "كلمة المرور أو رمز PIN": { en: "Password or PIN Code", de: "Passwort oder PIN-Code", fr: "Mot de passe ou code PIN", it: "Password o codice PIN", ru: "Пароль или PIN-код" },
+            "تذكر دخولي على هذا الجهاز": { en: "Remember me on this device", de: "Auf diesem Gerät angemeldet bleiben", fr: "Rester connecté sur cet appareil", it: "Ricordami su questo dispositivo", ru: "Запомнить меня на этом устройстве" },
+            "جاري الربط...": { en: "Connecting...", de: "Verbinde...", fr: "Connexion...", it: "Connessione...", ru: "Подключение..." },
+            "الخادم المحمي جاهز": { en: "Protected Server Ready", de: "Geschützter Server bereit", fr: "Serveur protégé prêt", it: "Server protetto pronto", ru: "Защищённый сервер готов" },
+            "دخول إلى المنصة": { en: "Sign In to Platform", de: "Bei der Plattform anmelden", fr: "Se connecter", it: "Accedi alla piattaforma", ru: "Войти на платформу" },
 
             // --- Header & Navigation ---
-            "محمي بـ Auth • مزامنة حية": {
-                en: "Auth Protected • Live Sync", de: "Auth-geschützt • Live-Sync", fr: "Protégé Auth • Synchro live", it: "Protetto Auth • Sync live", ru: "Защита Auth • Живая синхр."
-            },
-            "إدارة المستخدمين": {
-                en: "Manage Users", de: "Benutzer verwalten", fr: "Gérer les utilisateurs", it: "Gestisci utenti", ru: "Пользователи"
-            },
-            "إعدادات الحساب": {
-                en: "Account Settings", de: "Kontoeinstellungen", fr: "Paramètres du compte", it: "Impostazioni account", ru: "Настройки аккаунта"
-            },
-            "العلامة المائية": {
-                en: "Watermark", de: "Wasserzeichen", fr: "Filigrane", it: "Filigrana", ru: "Водяной знак"
-            },
-            "تصدير": {
-                en: "Export", de: "Exportieren", fr: "Exporter", it: "Esporta", ru: "Экспорт"
-            },
-            "تصدير الكل إلى Excel (.xlsx)": {
-                en: "Export All to Excel (.xlsx)", de: "Alle nach Excel (.xlsx) exportieren", fr: "Tout exporter vers Excel (.xlsx)", it: "Esporta tutto in Excel (.xlsx)", ru: "Экспорт всего в Excel (.xlsx)"
-            },
-            "تصدير الكل إلى تقرير PDF": {
-                en: "Export All to PDF Report", de: "Alle als PDF-Bericht exportieren", fr: "Tout exporter en rapport PDF", it: "Esporta tutto in report PDF", ru: "Экспорт всего в PDF-отчёт"
-            },
-            "تصدير القائمة المفلترة (PDF)": {
-                en: "Export Filtered List (PDF)", de: "Gefilterte Liste exportieren (PDF)", fr: "Exporter la liste filtrée (PDF)", it: "Esporta elenco filtrato (PDF)", ru: "Экспорт отфильтрованного (PDF)"
-            },
-            "حفظ نسخة احتياطية (JSON)": {
-                en: "Save Backup (JSON)", de: "Backup speichern (JSON)", fr: "Sauvegarder (JSON)", it: "Salva backup (JSON)", ru: "Сохранить копию (JSON)"
-            },
-            "استيراد ومزامنة نسخة (JSON)": {
-                en: "Import & Sync Backup (JSON)", de: "Backup importieren (JSON)", fr: "Importer sauvegarde (JSON)", it: "Importa backup (JSON)", ru: "Импорт копии (JSON)"
-            },
-            "مسح جميع السيارات": {
-                en: "Clear All Cars", de: "Alle Fahrzeuge löschen", fr: "Supprimer tous les véhicules", it: "Elimina tutte le auto", ru: "Удалить все авто"
-            },
-            "إضافة سيارة": {
-                en: "Add Car", de: "Fahrzeug hinzufügen", fr: "Ajouter un véhicule", it: "Aggiungi auto", ru: "Добавить авто"
-            },
-            "قفل / خروج": {
-                en: "Lock / Logout", de: "Sperren / Abmelden", fr: "Verrouiller / Quitter", it: "Blocca / Esci", ru: "Блок / Выход"
-            },
-            "قائمة السيارات والصفقات": {
-                en: "Cars & Deals List", de: "Fahrzeug- & Deal-Liste", fr: "Liste des véhicules & offres", it: "Elenco auto e offerte", ru: "Список авто и сделок"
-            },
-            "حاسبة القوة الشرائية الحقيقية": {
-                en: "True Purchasing Power Calculator", de: "Echter Kaufkraftrechner", fr: "Calculateur de pouvoir d'achat réel", it: "Calcolatore potere d'acquisto reale", ru: "Калькулятор покупательной способности"
-            },
-            "سجل الدخول والخروج والـ IP": {
-                en: "Login/Logout & IP Logs", de: "Anmelde- & IP-Protokoll", fr: "Journal d'accès & IP", it: "Registro accessi e IP", ru: "Журнал входов и IP"
-            },
+            "محمي بـ Auth • مزامنة حية": { en: "Auth Protected • Live Sync", de: "Auth-geschützt • Live-Sync", fr: "Protégé Auth • Synchro live", it: "Protetto Auth • Sync live", ru: "Защита Auth • Живая синхр." },
+            "إدارة المستخدمين": { en: "Manage Users", de: "Benutzer verwalten", fr: "Gérer les utilisateurs", it: "Gestisci utenti", ru: "Пользователи" },
+            "إعدادات الحساب": { en: "Account Settings", de: "Kontoeinstellungen", fr: "Paramètres du compte", it: "Impostazioni account", ru: "Настройки аккаунта" },
+            "العلامة المائية": { en: "Watermark", de: "Wasserzeichen", fr: "Filigrane", it: "Filigrana", ru: "Водяной знак" },
+            "تصدير": { en: "Export", de: "Exportieren", fr: "Exporter", it: "Esporta", ru: "Экспорт" },
+            "تصدير الكل إلى Excel (.xlsx)": { en: "Export All to Excel (.xlsx)", de: "Alle nach Excel (.xlsx) exportieren", fr: "Tout exporter vers Excel (.xlsx)", it: "Esporta tutto in Excel (.xlsx)", ru: "Экспорт всего в Excel (.xlsx)" },
+            "تصدير الكل إلى تقرير PDF": { en: "Export All to PDF Report", de: "Alle als PDF-Bericht exportieren", fr: "Tout exporter en PDF", it: "Esporta tutto in PDF", ru: "Экспорт всего в PDF" },
+            "تصدير القائمة المفلترة (PDF)": { en: "Export Filtered List (PDF)", de: "Gefilterte Liste (PDF)", fr: "Exporter liste filtrée (PDF)", it: "Esporta elenco filtrato (PDF)", ru: "Экспорт отфильтрованного (PDF)" },
+            "حفظ نسخة احتياطية (JSON)": { en: "Save Backup (JSON)", de: "Backup speichern (JSON)", fr: "Sauvegarder (JSON)", it: "Salva backup (JSON)", ru: "Сохранить копию (JSON)" },
+            "استيراد ومزامنة نسخة (JSON)": { en: "Import & Sync Backup (JSON)", de: "Backup importieren (JSON)", fr: "Importer sauvegarde (JSON)", it: "Importa backup (JSON)", ru: "Импорт копии (JSON)" },
+            "مسح جميع السيارات": { en: "Clear All Cars", de: "Alle Fahrzeuge löschen", fr: "Supprimer tous les véhicules", it: "Elimina tutte le auto", ru: "Удалить все авто" },
+            "إضافة سيارة": { en: "Add Car", de: "Fahrzeug hinzufügen", fr: "Ajouter un véhicule", it: "Aggiungi auto", ru: "Добавить авто" },
+            "قفل / خروج": { en: "Lock / Logout", de: "Sperren / Abmelden", fr: "Verrouiller / Quitter", it: "Blocca / Esci", ru: "Блок / Выход" },
+            "قائمة السيارات والصفقات": { en: "Cars & Deals List", de: "Fahrzeug- & Deal-Liste", fr: "Liste des véhicules & offres", it: "Elenco auto e offerte", ru: "Список авто и сделок" },
+            "حاسبة القوة الشرائية الحقيقية": { en: "True Purchasing Power Calculator", de: "Echter Kaufkraftrechner", fr: "Calculateur pouvoir d'achat réel", it: "Calcolatore potere d'acquisto", ru: "Калькулятор покупательной способности" },
+            "سجل الدخول والخروج والـ IP": { en: "Login/Logout & IP Logs", de: "Anmelde- & IP-Protokoll", fr: "Journal d'accès & IP", it: "Registro accessi e IP", ru: "Журнал входов и IP" },
 
-            // --- KPI Cards & Filters ---
-            "إجمالي السيارات بالقائمة": {
-                en: "Total Cars in List", de: "Gesamtfahrzeuge in Liste", fr: "Total véhicules", it: "Totale auto in elenco", ru: "Всего авто в списке"
-            },
-            "جاهزة للمزايدة الآن": {
-                en: "Ready to Bid Now", de: "Jetzt bereit zum Bieten", fr: "Prêts à enchérir", it: "Pronte per l'asta", ru: "Готовы к торгам"
-            },
-            "ميزانية أقصى مزايدة (بعد الضريبة)": {
-                en: "Max Bid Budget (After Tax)", de: "Max. Gebotsbudget (inkl. MwSt.)", fr: "Budget d'enchère max (TTC)", it: "Budget offerta max (IVA incl.)", ru: "Бюджет макс. ставок (с налог.)"
-            },
-            "شامل الرسوم والضرائب": {
-                en: "Including fees & taxes", de: "Inklusive Gebühren & Steuern", fr: "Frais et taxes inclus", it: "Include tasse e commissioni", ru: "Включая сборы и налоги"
-            },
-            "صافي الأرباح المتوقعة": {
-                en: "Expected Net Profit", de: "Erwarteter Nettogewinn", fr: "Bénéfice net attendu", it: "Profitto netto previsto", ru: "Ожидаемая чистая прибыль"
-            },
-            "الكل (كل الحالات)": {
-                en: "All (All Statuses)", de: "Alle (Alle Status)", fr: "Tous (Tous les statuts)", it: "Tutte (Tutti gli stati)", ru: "Все (Все статусы)"
-            },
-            "🎯 جاهزة للمزايدة": {
-                en: "🎯 Ready to Bid", de: "🎯 Bereit zum Bieten", fr: "🎯 Prêt à enchérir", it: "🎯 Pronta per l'asta", ru: "🎯 Готово к торгам"
-            },
-            "👀 تحت المراقبة": {
-                en: "👀 Watching", de: "👀 Unter Beobachtung", fr: "👀 En observation", it: "👀 In osservazione", ru: "👀 Наблюдение"
-            },
-            "🏆 تم الفوز": {
-                en: "🏆 Won", de: "🏆 Gewonnen", fr: "🏆 Remporté", it: "🏆 Vinta", ru: "🏆 Выиграно"
-            },
-            "❌ خسرت / ملغاة": {
-                en: "❌ Lost / Skipped", de: "❌ Verloren / Übersprungen", fr: "❌ Perdu / Annulé", it: "❌ Persa / Annullata", ru: "❌ Проиграно / Отмена"
-            },
-            "كل المزادات": {
-                en: "All Auctions", de: "Alle Auktionen", fr: "Toutes les enchères", it: "Tutte le aste", ru: "Все аукционы"
-            },
-            "الأحدث إضافة": {
-                en: "Newest First", de: "Neueste zuerst", fr: "Plus récents", it: "Più recenti", ru: "Сначала новые"
-            },
-            "الأعلى ربحاً": {
-                en: "Highest Profit", de: "Höchster Gewinn", fr: "Plus rentable", it: "Profitto più alto", ru: "Наибольшая прибыль"
-            },
-            "الأقرب موعداً": {
-                en: "Soonest Auction", de: "Nächste Auktion", fr: "Enchère la plus proche", it: "Asta più vicina", ru: "Ближайший аукцион"
-            },
-            "الأقل سعراً": {
-                en: "Lowest Price", de: "Niedrigster Preis", fr: "Prix le plus bas", it: "Prezzo più basso", ru: "Наименьшая цена"
-            },
+            // --- Currencies ---
+            "AED - الإمارات": { en: "AED - UAE", de: "AED - VAE", fr: "AED - Émirats", it: "AED - EAU", ru: "AED - ОАЭ" },
+            "QAR - قطر": { en: "QAR - Qatar", de: "QAR - Katar", fr: "QAR - Qatar", it: "QAR - Qatar", ru: "QAR - Катар" },
+            "SAR - السعودية": { en: "SAR - Saudi Arabia", de: "SAR - Saudi-Arabien", fr: "SAR - Arabie saoudite", it: "SAR - Arabia Saudita", ru: "SAR - Саудовская Аравия" },
+            "EGP - مصر": { en: "EGP - Egypt", de: "EGP - Ägypten", fr: "EGP - Égypte", it: "EGP - Egitto", ru: "EGP - Египет" },
+            "USD - أمريكا": { en: "USD - USA", de: "USD - USA", fr: "USD - États-Unis", it: "USD - USA", ru: "USD - США" },
+            "KRW - كوريا الجنوبية": { en: "KRW - South Korea", de: "KRW - Südkorea", fr: "KRW - Corée du Sud", it: "KRW - Corea del Sud", ru: "KRW - Южная Корея" },
+            "JPY - اليابان": { en: "JPY - Japan", de: "JPY - Japan", fr: "JPY - Japon", it: "JPY - Giappone", ru: "JPY - Япония" },
+            "CAD - كندا": { en: "CAD - Canada", de: "CAD - Kanada", fr: "CAD - Canada", it: "CAD - Canada", ru: "CAD - Канада" },
+
+            // --- Auctions ---
+            "مزاد الإمارات (Emirates Auction)": { en: "Emirates Auction (UAE)", de: "Emirates Auction (VAE)", fr: "Emirates Auction (EAU)", it: "Emirates Auction (EAU)", ru: "Emirates Auction (ОАЭ)" },
+            "مزادات حكومة قطر": { en: "Qatar Government Auctions", de: "Katar Regierungsauktionen", fr: "Enchères gouvernementales Qatar", it: "Aste governative Qatar", ru: "Госаукционы Катара" },
+            "مزاد قطر": { en: "Qatar Auction", de: "Katar Auktion", fr: "Enchères Qatar", it: "Asta Qatar", ru: "Аукцион Катара" },
+            "مرحبا (Marhaba)": { en: "Marhaba Auctions", de: "Marhaba Auktionen", fr: "Enchères Marhaba", it: "Aste Marhaba", ru: "Аукцион Marhaba" },
+            "مزاد السعودية": { en: "Saudi Auction", de: "Saudi-Arabien Auktion", fr: "Enchères Arabie saoudite", it: "Asta Arabia Saudita", ru: "Аукцион Саудовской Аравии" },
+            "مزاد خارج الخليج": { en: "Non-GCC Auction", de: "Auktion außerhalb GCC", fr: "Enchères hors Golfe", it: "Asta fuori dal Golfo", ru: "Аукцион вне стран Залива" },
+            "أخرى": { en: "Other", de: "Sonstige", fr: "Autre", it: "Altro", ru: "Другое" },
+
+            // --- KPI, Filters, Cards & Table ---
+            "إجمالي السيارات بالقائمة": { en: "Total Cars in List", de: "Gesamtfahrzeuge", fr: "Total véhicules", it: "Totale auto", ru: "Всего авто в списке" },
+            "جاهزة للمزايدة الآن": { en: "Ready to Bid Now", de: "Jetzt bereit zum Bieten", fr: "Prêts à enchérir", it: "Pronte per l'asta", ru: "Готовы к торгам" },
+            "ميزانية أقصى مزايدة (بعد الضريبة)": { en: "Max Bid Budget (After Tax)", de: "Max. Gebotsbudget (inkl. MwSt.)", fr: "Budget d'enchère max (TTC)", it: "Budget offerta max (IVA incl.)", ru: "Бюджет макс. ставок (с налог.)" },
+            "شامل الرسوم والضرائب": { en: "Including fees & taxes", de: "Inkl. Gebühren & Steuern", fr: "Frais et taxes inclus", it: "Tasse e commissioni incluse", ru: "Включая сборы и налоги" },
+            "صافي الأرباح المتوقعة": { en: "Expected Net Profit", de: "Erwarteter Nettogewinn", fr: "Bénéfice net attendu", it: "Profitto netto previsto", ru: "Ожидаемая чистая прибыль" },
+            "الكل (كل الحالات)": { en: "All (All Statuses)", de: "Alle (Alle Status)", fr: "Tous (Tous les statuts)", it: "Tutte (Tutti gli stati)", ru: "Все (Все статусы)" },
+            "🎯 جاهزة للمزايدة": { en: "🎯 Ready to Bid", de: "🎯 Bereit zum Bieten", fr: "🎯 Prêt à enchérir", it: "🎯 Pronta per l'asta", ru: "🎯 Готово к торгам" },
+            "👀 تحت المراقبة": { en: "👀 Watching", de: "👀 Beobachtung", fr: "👀 En observation", it: "👀 In osservazione", ru: "👀 Наблюдение" },
+            "🏆 تم الفوز": { en: "🏆 Won", de: "🏆 Gewonnen", fr: "🏆 Remporté", it: "🏆 Vinta", ru: "🏆 Выиграно" },
+            "❌ خسرت / ملغاة": { en: "❌ Lost / Skipped", de: "❌ Verloren / Abgebrochen", fr: "❌ Perdu / Annulé", it: "❌ Persa / Annullata", ru: "❌ Проиграно / Отмена" },
+            "كل المزادات": { en: "All Auctions", de: "Alle Auktionen", fr: "Toutes les enchères", it: "Tutte le aste", ru: "Все аукционы" },
+            "الأحدث إضافة": { en: "Newest First", de: "Neueste zuerst", fr: "Plus récents", it: "Più recenti", ru: "Сначала новые" },
+            "الأعلى ربحاً": { en: "Highest Profit", de: "Höchster Gewinn", fr: "Plus rentable", it: "Profitto più alto", ru: "Наибольшая прибыль" },
+            "الأقرب موعداً": { en: "Soonest Auction", de: "Nächste Auktion", fr: "Enchère la plus proche", it: "Asta più vicina", ru: "Ближайший аукцион" },
+            "الأقل سعراً": { en: "Lowest Price", de: "Niedrigster Preis", fr: "Prix le plus bas", it: "Prezzo più basso", ru: "Наименьшая цена" },
             "بطاقات": { en: "Cards", de: "Karten", fr: "Cartes", it: "Schede", ru: "Карточки" },
             "جدول": { en: "Table", de: "Tabelle", fr: "Tableau", it: "Tabella", ru: "Таблица" },
-
-            // --- Car Cards & Table ---
             "جاهزة للمزايدة": { en: "Ready to Bid", de: "Bereit zum Bieten", fr: "Prêt à enchérir", it: "Pronta per l'asta", ru: "Готово к торгам" },
             "تحت المراقبة": { en: "Watching", de: "Beobachtung", fr: "En observation", it: "In osservazione", ru: "Наблюдение" },
             "تم الفوز": { en: "Won", de: "Gewonnen", fr: "Remporté", it: "Vinta", ru: "Выиграно" },
@@ -3551,29 +3491,123 @@
             "صفقة ذهبية ⭐": { en: "Golden Deal ⭐", de: "Top-Deal ⭐", fr: "Affaire en or ⭐", it: "Affare d'oro ⭐", ru: "Золотая сделка ⭐" },
             "صفقة جيدة 👍": { en: "Good Deal 👍", de: "Guter Deal 👍", fr: "Bonne affaire 👍", it: "Buon affare 👍", ru: "Хорошая сделка 👍" },
             "متوسطة ⚖️": { en: "Average ⚖️", de: "Durchschnitt ⚖️", fr: "Moyen ⚖️", it: "Media ⚖️", ru: "Средняя ⚖️" },
-            "اللوت:": { en: "Lot:", de: "Los:", fr: "Lot :", it: "Lotto:", ru: "Лот:" },
             "أقصى مزايدة (قبل الضريبة)": { en: "Max Bid (Before Tax)", de: "Max. Gebot (vor Steuer)", fr: "Enchère max (HT)", it: "Offerta max (escl. IVA)", ru: "Макс. ставка (до налога)" },
             "سعر البيع المتوقع": { en: "Expected Resale Price", de: "Erwarteter Verkaufspreis", fr: "Prix de revente prévu", it: "Prezzo rivendita previsto", ru: "Ожидаемая цена продажи" },
             "الربح المتوقع عند أقصى مزايدة": { en: "Expected Profit at Max Bid", de: "Erwarteter Gewinn bei Max-Gebot", fr: "Profit attendu à l'enchère max", it: "Profitto previsto all'offerta max", ru: "Ожидаемая прибыль при макс. ставке" },
             "صافي الربح الفعلي المتوقع": { en: "Actual Expected Net Profit", de: "Tatsächlicher Nettogewinn", fr: "Bénéfice net réel prévu", it: "Profitto netto effettivo", ru: "Фактическая чистая прибыль" },
             "رابط المزاد": { en: "Auction Link", de: "Auktionslink", fr: "Lien enchère", it: "Link asta", ru: "Ссылка на аукцион" },
             "بدون رابط": { en: "No link", de: "Kein Link", fr: "Aucun lien", it: "Nessun link", ru: "Нет ссылки" },
+            "غير محدد": { en: "Not set", de: "Nicht festgelegt", fr: "Non défini", it: "Non impostato", ru: "Не указано" },
             "لا توجد سيارات مطابقة للعرض": { en: "No matching cars found", de: "Keine passenden Fahrzeuge gefunden", fr: "Aucun véhicule correspondant", it: "Nessuna auto corrispondente", ru: "Подходящих авто не найдено" },
             "إضافة أول سيارة الآن": { en: "Add First Car Now", de: "Erstes Fahrzeug hinzufügen", fr: "Ajouter le premier véhicule", it: "Aggiungi prima auto", ru: "Добавить первое авто" },
 
-            // --- Modals & Calculator ---
-            "إضافة سيارة جديدة للمزاد": { en: "Add New Auction Car", de: "Neues Auktionsfahrzeug hinzufügen", fr: "Ajouter un véhicule aux enchères", it: "Aggiungi nuova auto all'asta", ru: "Добавить новое авто на аукцион" },
+            // --- Add / Edit Car Modal ---
+            "إضافة سيارة جديدة للمزاد": { en: "Add New Auction Car", de: "Neues Auktionsfahrzeug hinzufügen", fr: "Ajouter un véhicule aux enchères", it: "Aggiungi nuova auto all'asta", ru: "Добавить авто на аукцион" },
             "تعديل بيانات السيارة": { en: "Edit Car Details", de: "Fahrzeugdaten bearbeiten", fr: "Modifier le véhicule", it: "Modifica dati auto", ru: "Редактировать авто" },
-            "حفظ ومزامنة السيارة": { en: "Save & Sync Car", de: "Fahrzeug speichern & sync", fr: "Enregistrer & synchroniser", it: "Salva e sincronizza", ru: "Сохранить и синхронизировать" },
+            "1. بيانات السيارة ومنصة المزاد والرابط": { en: "1. Car Info, Auction Platform & Link", de: "1. Fahrzeugdaten, Auktionsplattform & Link", fr: "1. Infos véhicule, plateforme & lien", it: "1. Dati auto, piattaforma asta e link", ru: "1. Данные авто, аукцион и ссылка" },
+            "اسم السيارة والموديل وسنة الصنع *": { en: "Car Make, Model & Year *", de: "Marke, Modell & Baujahr *", fr: "Marque, modèle & année *", it: "Marca, modello e anno *", ru: "Марка, модель и год выпуска *" },
+            "رقم اللوت (Lot Number) *": { en: "Lot Number *", de: "Losnummer (Lot) *", fr: "Numéro de lot *", it: "Numero lotto *", ru: "Номер лота (Lot) *" },
+            "منصة المزاد": { en: "Auction Platform", de: "Auktionsplattform", fr: "Plateforme d'enchères", it: "Piattaforma asta", ru: "Аукционная площадка" },
+            "موعد المزاد": { en: "Auction Date & Time", de: "Auktionsdatum & -zeit", fr: "Date et heure de l'enchère", it: "Data e ora asta", ru: "Дата и время аукциона" },
+            "حالة السيارة": { en: "Car Status", de: "Fahrzeugstatus", fr: "Statut du véhicule", it: "Stato auto", ru: "Статус авто" },
+            "تقييم الصفقة": { en: "Deal Rating", de: "Deal-Bewertung", fr: "Évaluation de l'offre", it: "Valutazione affare", ru: "Оценка сделки" },
+            "رابط السيارة على موقع المزاد (URL)": { en: "Auction Listing URL", de: "Auktions-Link (URL)", fr: "Lien de l'annonce (URL)", it: "Link annuncio asta (URL)", ru: "Ссылка на лот (URL)" },
+            "فتح الرابط": { en: "Open Link", de: "Link öffnen", fr: "Ouvrir le lien", it: "Apri link", ru: "Открыть ссылку" },
+            "2. مواصفات السيارة والحالة الفنية": { en: "2. Specifications & Condition", de: "2. Spezifikationen & Zustand", fr: "2. Spécifications & état technique", it: "2. Specifiche e condizioni", ru: "2. Характеристики и состояние" },
+            "قراءة العداد": { en: "Odometer Reading", de: "Kilometerstand", fr: "Kilométrage", it: "Chilometraggio", ru: "Пробег" },
+            "كم (KM)": { en: "KM", de: "KM", fr: "KM", it: "KM", ru: "КМ" },
+            "ميل (Miles)": { en: "Miles", de: "Meilen", fr: "Miles", it: "Miglia", ru: "Мили" },
+            "رقم الشاسيه (VIN)": { en: "VIN (Chassis Number)", de: "Fahrgestellnummer (FIN/VIN)", fr: "Numéro de châssis (VIN)", it: "Numero di telaio (VIN)", ru: "VIN-номер кузова" },
+            "المحرك وناقل الحركة": { en: "Engine & Transmission", de: "Motor & Getriebe", fr: "Moteur & transmission", it: "Motore e cambio", ru: "Двигатель и КПП" },
+            "حالة السيارة / الضرر": { en: "Condition / Damage", de: "Zustand / Schaden", fr: "État / Dommages", it: "Condizioni / Danni", ru: "Состояние / Повреждения" },
+            "المواصفات التفصيلية وملاحظات الفحص": { en: "Detailed Specs & Inspection Notes", de: "Details & Inspektionsnotizen", fr: "Options détaillées & inspection", it: "Specifiche e note ispezione", ru: "Комплектация и заметки осмотра" },
+            "3. الحاسبة المالية (أقصى مزايدة، الضريبة، والربح المتوقع)": { en: "3. Financial Calculator (Max Bid, Tax & Profit)", de: "3. Finanzrechner (Max. Gebot, Steuer & Gewinn)", fr: "3. Calculateur financier (Enchère max, taxe & profit)", it: "3. Calcolatore finanziario (Offerta max, tasse e profitto)", ru: "3. Финансовый калькулятор (Макс. ставка, налог и прибыль)" },
+            "حاسبة عكسية (من الربح المستهدف)": { en: "Reverse Calculator (From Target Profit)", de: "Rückwärtsrechner (Zielgewinn)", fr: "Calcul inversé (Profit cible)", it: "Calcolo inverso (Profitto target)", ru: "Обратный расчёт (от целевой прибыли)" },
+            "تطبيق رسوم مزاد الإمارات تلقائياً": { en: "Auto-Apply Emirates Auction Fees", de: "Emirates Auction Gebühren anwenden", fr: "Appliquer frais Emirates Auction", it: "Applica tariffe Emirates Auction", ru: "Авторасчёт сборов Emirates Auction" },
+            "أقصى سعر للمزايدة (قبل الضريبة) *": { en: "Max Bid Price (Before Tax) *", de: "Max. Gebotspreis (vor Steuer) *", fr: "Prix d'enchère max (HT) *", it: "Prezzo offerta max (escl. IVA) *", ru: "Макс. ставка (до налога) *" },
+            "نسبة الضريبة (%)": { en: "Tax Rate (%)", de: "Steuersatz (%)", fr: "Taux de taxe (%)", it: "Aliquota IVA (%)", ru: "Ставка налога (%)" },
+            "رسوم المزاد الإدارية / الثابتة": { en: "Admin / Fixed Auction Fees", de: "Verwaltungs- / Auktionsgebühren", fr: "Frais fixes / administratifs", it: "Commissioni fisse / admin", ru: "Административные сборы аукциона" },
+            "مصاريف متوقعة (شحن / إصلاح / تسجيل)": { en: "Est. Extra Costs (Shipping / Repair / Reg.)", de: "Zusatzkosten (Versand / Reparatur)", fr: "Frais annexes (Transport / Réparation)", it: "Spese extra (Trasporto / Riparazione)", ru: "Доп. расходы (доставка / ремонт)" },
+            "سعر البيع المتوقع في السوق *": { en: "Expected Market Resale Price *", de: "Erwarteter Marktverkaufspreis *", fr: "Prix de revente estimé *", it: "Prezzo di rivendita stimato *", ru: "Ожидаемая рыночная цена продажи *" },
+            "السعر الفعلي المدفوع بعد الضريبة (اختياري)": { en: "Actual Paid After Tax (Optional)", de: "Tatsächlich gezahlt inkl. Steuer (Optional)", fr: "Prix réel payé TTC (Optionnel)", it: "Prezzo effettivo pagato IVA incl.", ru: "Фактически оплачено с налогом" },
+            "أقصى مزايدة شاملة الضريبة": { en: "Max Bid Including Tax", de: "Max. Gebot inkl. Steuer", fr: "Enchère max TTC", it: "Offerta max IVA incl.", ru: "Макс. ставка с налогом" },
+            "إجمالي التكلفة الكلية": { en: "Total All-In Cost", de: "Gesamtkosten", fr: "Coût total global", it: "Costo totale complessivo", ru: "Итоговая себестоимость" },
+            "العائد على الاستثمار (ROI)": { en: "Return on Investment (ROI)", de: "Kapitalrendite (ROI)", fr: "Retour sur investissement (ROI)", it: "Ritorno sull'investimento (ROI)", ru: "Рентабельность (ROI)" },
             "إلغاء": { en: "Cancel", de: "Abbrechen", fr: "Annuler", it: "Annulla", ru: "Отмена" },
-            "نعم، تأكيد": { en: "Yes, Confirm", de: "Ja, bestätigen", fr: "Oui, confirmer", it: "Sì, conferma", ru: "Да, подтвердить" },
-            "إعدادات الحساب الشخصي": { en: "Personal Account Settings", de: "Persönliche Kontoeinstellungen", fr: "Paramètres du compte personnel", it: "Impostazioni account personale", ru: "Настройки личного аккаунта" },
+            "حفظ ومزامنة السيارة": { en: "Save & Sync Car", de: "Fahrzeug speichern & sync", fr: "Enregistrer & synchroniser", it: "Salva e sincronizza", ru: "Сохранить и синхронизировать" },
+
+            // --- Purchasing Power Calculator ---
+            "حاسبة دقيقة": { en: "Precision Calculator", de: "Präzisionsrechner", fr: "Calculateur précis", it: "Calcolatore di precisione", ru: "Точный калькулятор" },
             "حاسبة القوة الشرائية الحقيقية للمزادات": { en: "True Auction Purchasing Power Calculator", de: "Echter Auktions-Kaufkraftrechner", fr: "Calculateur de pouvoir d'achat réel aux enchères", it: "Calcolatore reale potere d'acquisto aste", ru: "Калькулятор реальной покупательной способности" },
-            "إضافة سيارة جديدة بهذا الحد الأقصى للمزايدة": { en: "Add New Car With This Max Bid", de: "Neues Fahrzeug mit diesem Max-Gebot anlegen", fr: "Créer un véhicule avec cette enchère max", it: "Aggiungi auto con questa offerta max", ru: "Добавить авто с этой макс. ставкой" },
-            "إضافة أمثلة تجريبية": { en: "Add Sample Cars", de: "Beispielfahrzeuge hinzufügen", fr: "Ajouter des exemples", it: "Aggiungi auto di esempio", ru: "Добавить примеры авто" }
+            "أدخل إجمالي ميزانيتك الكلية \"أول عن آخر\" شاملة الضرائب والرسوم والتحميل، لنحسب لك أقصى سعر مزايدة فعلي على الشاشة.": {
+                en: "Enter your total all-in out-of-pocket budget including taxes, fees, and loading to calculate your exact maximum screen bid.",
+                de: "Geben Sie Ihr Gesamtbudget inkl. Steuern, Gebühren und Verladung ein, um Ihr exaktes Maximalgebot zu berechnen.",
+                fr: "Entrez votre budget total tout compris (taxes, frais, chargement) pour calculer votre enchère maximale exacte.",
+                it: "Inserisci il budget totale tutto incluso (tasse, commissioni, carico) per calcolare l'offerta massima esatta.",
+                ru: "Введите ваш полный бюджет «под ключ» (с налогами, сборами и погрузкой), чтобы рассчитать точную максимальную ставку."
+            },
+            "معادلة مزاد الإمارات الرسمية:": { en: "Official Emirates Auction Formula:", de: "Offizielle Emirates Auction Formel:", fr: "Formule officielle Emirates Auction :", it: "Formula ufficiale Emirates Auction:", ru: "Официальная формула Emirates Auction:" },
+            "(أقصى مزايدة + الرسوم الإدارية + 100 تحميل) × 1.05": { en: "(Max Bid + Admin Fee + 100 Loading) × 1.05", de: "(Max. Gebot + Verwaltungsgebühr + 100 Verladung) × 1.05", fr: "(Enchère max + Frais admin + 100 chargement) × 1.05", it: "(Offerta max + Spese admin + 100 carico) × 1.05", ru: "(Макс. ставка + Адм. сбор + 100 погрузка) × 1.05" },
+            "اختر نظام المزاد": { en: "Select Auction System", de: "Auktionssystem wählen", fr: "Choisir le système d'enchères", it: "Seleziona sistema d'asta", ru: "Выберите систему аукциона" },
+            "🇦🇪 مزاد الإمارات (Emirates Auction - شرائح رسمية)": { en: "🇦🇪 Emirates Auction (Official Fee Tiers)", de: "🇦🇪 Emirates Auction (Offizielle Gebührenstufen)", fr: "🇦🇪 Emirates Auction (Barème officiel)", it: "🇦🇪 Emirates Auction (Scaglioni ufficiali)", ru: "🇦🇪 Emirates Auction (Официальные тарифы)" },
+            "🌍 مزاد آخر (نسبة ضريبة ورسوم مخصصة)": { en: "🌍 Other Auction (Custom Tax & Fees)", de: "🌍 Andere Auktion (Eigene Steuer & Gebühren)", fr: "🌍 Autre enchère (Taxe et frais personnalisés)", it: "🌍 Altra asta (Tasse e commissioni personalizzate)", ru: "🌍 Другой аукцион (Свой налог и сборы)" },
+            "الرسوم الثابتة المطبقة:": { en: "Applied Fixed Fees:", de: "Angewandte Festgebühren:", fr: "Frais fixes appliqués :", it: "Commissioni fisse applicate:", ru: "Применяемые фиксированные сборы:" },
+            "شريحة إدارية + 100 AED تحميل + 5% VAT": { en: "Admin Tier + 100 AED Loading + 5% VAT", de: "Verwaltungsstufe + 100 AED Verladung + 5% MwSt.", fr: "Barème admin + 100 AED chargement + 5% TVA", it: "Scaglione admin + 100 AED carico + 5% IVA", ru: "Адм. тариф + 100 AED погрузка + 5% НДС" },
+            "إجمالي الميزانية المتاحة معك (أول عن آخر)": { en: "Total Available All-In Budget", de: "Verfügbares Gesamtbudget", fr: "Budget total disponible tout compris", it: "Budget totale disponibile", ru: "Общий доступный бюджет «под ключ»" },
+            "أقصى سعر مزايدة حقيقي يمكنك الوصول إليه:": { en: "Maximum Real Screen Bid You Can Place:", de: "Maximales echtes Bildschirmgebot:", fr: "Enchère maximale réelle possible :", it: "Offerta massima reale raggiungibile:", ru: "Максимальная реальная ставка на экране:" },
+            "سعر المزايدة الفائز (Max Bid):": { en: "Winning Screen Bid (Max Bid):", de: "Erfolgreiches Bildschirmgebot:", fr: "Enchère gagnante (Max Bid) :", it: "Offerta vincente (Max Bid):", ru: "Победная ставка (Max Bid):" },
+            "رسوم التحميل (Loading Fee):": { en: "Loading Fee:", de: "Verladegebühr (Loading Fee):", fr: "Frais de chargement :", it: "Spese di carico (Loading Fee):", ru: "Сбор за погрузку (Loading Fee):" },
+            "ضريبة القيمة المضافة (5% VAT):": { en: "Value Added Tax (5% VAT):", de: "Mehrwertsteuer (5% MwSt.):", fr: "TVA (5% VAT) :", it: "IVA (5% VAT):", ru: "НДС (5% VAT):" },
+            "الإجمالي الشامل (أول عن آخر):": { en: "Grand Total (All-In Payable):", de: "Gesamtsumme (All-In):", fr: "Total général tout compris :", it: "Totale complessivo:", ru: "Итого к оплате «под ключ»:" },
+            "إضافة سيارة جديدة بهذا الحد الأقصى للمزايدة": { en: "Add New Car With This Max Bid", de: "Neues Fahrzeug mit diesem Max-Gebot anlegen", fr: "Ajouter un véhicule avec cette enchère max", it: "Aggiungi auto con questa offerta max", ru: "Добавить авто с этой макс. ставкой" },
+            "جدول الرسوم الإدارية - Emirates Auction": { en: "Emirates Auction Admin Fee Schedule", de: "Emirates Auction Gebührentabelle", fr: "Barème des frais - Emirates Auction", it: "Tabella commissioni - Emirates Auction", ru: "Таблица сборов - Emirates Auction" },
+            "شريحة سعر البيع (AED)": { en: "Sale Price Tier (AED)", de: "Verkaufspreisstufe (AED)", fr: "Tranche de prix (AED)", it: "Fascia di prezzo (AED)", ru: "Диапазон цены (AED)" },
+            "الرسوم الإدارية": { en: "Admin Fee", de: "Verwaltungsgebühr", fr: "Frais admin", it: "Spese admin", ru: "Адм. сбор" },
+
+            // --- Logs, Account, Admin & Footer ---
+            "الجلسة النشطة الحالية (مزامنة سحابية تلقائية)": { en: "Current Active Session (Auto Cloud Sync)", de: "Aktuelle Sitzung (Auto-Cloud-Sync)", fr: "Session active actuelle (Synchro auto)", it: "Sessione attiva corrente (Sync auto)", ru: "Текущая активная сессия (Автосинхр.)" },
+            "تصدير السجل Excel": { en: "Export Logs Excel", de: "Protokoll als Excel", fr: "Exporter journal Excel", it: "Esporta registro Excel", ru: "Экспорт журнала в Excel" },
+            "مسح السجلات السابقة": { en: "Clear Previous Logs", de: "Alte Protokolle löschen", fr: "Effacer anciens journaux", it: "Cancella registri precedenti", ru: "Очистить старые логи" },
+            "رقم عنوان الـ IP الحالي": { en: "Current IP Address", de: "Aktuelle IP-Adresse", fr: "Adresse IP actuelle", it: "Indirizzo IP attuale", ru: "Текущий IP-адрес" },
+            "الموقع الجغرافي للـ IP": { en: "IP Geolocation", de: "IP-Standort", fr: "Géolocalisation IP", it: "Posizione geografica IP", ru: "Геолокация IP" },
+            "المستخدم والجهاز": { en: "User & Device", de: "Benutzer & Gerät", fr: "Utilisateur & appareil", it: "Utente e dispositivo", ru: "Пользователь и устройство" },
+            "يُسجل الدخول والخروج تلقائياً في السحابة": { en: "Login & logout automatically logged in cloud", de: "An- & Abmeldung automatisch gespeichert", fr: "Connexions enregistrées automatiquement", it: "Accessi registrati automaticamente nel cloud", ru: "Вход и выход автоматически сохраняются в облаке" },
+            "سجل تواريخ الدخول والخروج وعناوين الـ IP والمستخدمين": { en: "Login/Logout History, IP Addresses & Users", de: "An-/Abmeldeverlauf, IP-Adressen & Benutzer", fr: "Historique des connexions, IP & utilisateurs", it: "Cronologia accessi, IP e utenti", ru: "История входов/выходов, IP-адресов и пользователей" },
+            "متزامن سحابياً": { en: "Cloud Synced", de: "Cloud-synchronisiert", fr: "Synchronisé cloud", it: "Sincronizzato cloud", ru: "Синхронизировано" },
+            "المستخدم": { en: "User", de: "Benutzer", fr: "Utilisateur", it: "Utente", ru: "Пользователь" },
+            "تاريخ ووقت الدخول": { en: "Login Date & Time", de: "Anmeldedatum & -zeit", fr: "Date et heure de connexion", it: "Data e ora accesso", ru: "Дата и время входа" },
+            "تاريخ ووقت الخروج / آخر نشاط": { en: "Logout / Last Activity", de: "Abmeldung / Letzte Aktivität", fr: "Déconnexion / Dernière activité", it: "Uscita / Ultima attività", ru: "Выход / Последняя активность" },
+            "رقم الـ IP": { en: "IP Address", de: "IP-Adresse", fr: "Adresse IP", it: "Indirizzo IP", ru: "IP-адрес" },
+            "موقع الـ IP ومزود الخدمة": { en: "IP Location & ISP", de: "IP-Standort & Anbieter", fr: "Emplacement IP & FAI", it: "Posizione IP e ISP", ru: "Локация IP и провайдер" },
+            "الجهاز": { en: "Device", de: "Gerät", fr: "Appareil", it: "Dispositivo", ru: "Устройство" },
+            "جلسة نشطة حالياً": { en: "Active Session Now", de: "Aktive Sitzung", fr: "Session active", it: "Sessione attiva", ru: "Активная сессия" },
+            "إعدادات الحساب الشخصي": { en: "Personal Account Settings", de: "Persönliche Kontoeinstellungen", fr: "Paramètres du compte", it: "Impostazioni account", ru: "Настройки личного аккаунта" },
+            "لوحة تحكم المسؤول — إدارة المستخدمين والصلاحيات": { en: "Admin Control Panel — Users & Permissions", de: "Admin-Panel — Benutzer & Rechte", fr: "Panneau Admin — Utilisateurs & droits", it: "Pannello Admin — Utenti e permessi", ru: "Панель администратора — Пользователи и права" },
+            "تأكيد الإجراء": { en: "Confirm Action", de: "Aktion bestätigen", fr: "Confirmer l'action", it: "Conferma azione", ru: "Подтвердить действие" },
+            "نعم، تأكيد": { en: "Yes, Confirm", de: "Ja, bestätigen", fr: "Oui, confirmer", it: "Sì, conferma", ru: "Да, подтвердить" },
+            "إضافة أمثلة تجريبية": { en: "Add Sample Cars", de: "Beispielfahrzeuge hinzufügen", fr: "Ajouter des exemples", it: "Aggiungi auto di esempio", ru: "Добавить примеры авто" },
+
+            // --- Excel & PDF Headers ---
+            "كشف صفقات مزادات السيارات والتحليل المالي": {
+                en: "Automotive Auction Deals & Financial Analysis Report",
+                de: "Autoauktions-Deals & Finanzanalysebericht",
+                fr: "Rapport des enchères auto & analyse financière",
+                it: "Report aste auto e analisi finanziaria",
+                ru: "Отчёт по автоаукционам и финансовый анализ"
+            },
+            "السيارة والموديل": { en: "Car & Model", de: "Fahrzeug & Modell", fr: "Véhicule & modèle", it: "Auto e modello", ru: "Автомобиль и модель" },
+            "الحالة": { en: "Status", de: "Status", fr: "Statut", it: "Stato", ru: "Статус" },
+            "العداد": { en: "Mileage", de: "Kilometerstand", fr: "Kilométrage", it: "Chilometraggio", ru: "Пробег" },
+            "المحرك": { en: "Engine", de: "Motor", fr: "Moteur", it: "Motore", ru: "Двигатель" },
+            "حالة الضرر": { en: "Damage / Condition", de: "Schaden / Zustand", fr: "Dommages / État", it: "Danni / Condizioni", ru: "Повреждения / Состояние" },
+            "المواصفات": { en: "Specifications", de: "Spezifikationen", fr: "Spécifications", it: "Specifiche", ru: "Характеристики" },
+            "مصاريف إضافية": { en: "Extra Costs", de: "Zusatzkosten", fr: "Frais annexes", it: "Spese extra", ru: "Доп. расходы" },
+            "صافي الربح المتوقع": { en: "Expected Net Profit", de: "Erwarteter Nettogewinn", fr: "Profit net attendu", it: "Profitto netto previsto", ru: "Ожидаемая чистая прибыль" },
+            "كم": { en: "km", de: "km", fr: "km", it: "km", ru: "км" },
+            "ميل": { en: "mi", de: "Meilen", fr: "mi", it: "mi", ru: "миль" }
         };
 
-        const PLACEHOLDER_DICT = {
+        const PLACEHOLDER_FULL = {
             "ابحث باسم السيارة، رقم اللوت (Lot)، رقم الشاسيه (VIN)، اسم المزاد، أو المواصفات...": {
                 en: "Search by car name, Lot number, VIN, auction platform, or specs...",
                 de: "Suche nach Fahrzeugname, Losnummer, FIN (VIN), Auktion oder Ausstattung...",
@@ -3582,15 +3616,41 @@
                 ru: "Поиск по названию авто, номеру лота, VIN, аукциону или характеристикам..."
             },
             "مثال: تويوتا لاندكروزر GXR 2021": {
-                en: "e.g., 2021 Toyota Land Cruiser GXR",
-                de: "z.B. Toyota Land Cruiser GXR 2021",
-                fr: "ex. : Toyota Land Cruiser GXR 2021",
-                it: "es. Toyota Land Cruiser GXR 2021",
-                ru: "напр.: Toyota Land Cruiser GXR 2021"
-            }
+                en: "e.g., 2021 Toyota Land Cruiser GXR", de: "z.B. Toyota Land Cruiser GXR 2021",
+                fr: "ex. : Toyota Land Cruiser GXR 2021", it: "es. Toyota Land Cruiser GXR 2021", ru: "напр.: Toyota Land Cruiser GXR 2021"
+            },
+            "مثال: 48291043": { en: "e.g., 48291043", de: "z.B. 48291043", fr: "ex. : 48291043", it: "es. 48291043", ru: "напр.: 48291043" },
+            "مثال: 65000": { en: "e.g., 65000", de: "z.B. 65000", fr: "ex. : 65000", it: "es. 65000", ru: "напр.: 65000" },
+            "17 حرف ورقم": { en: "17 characters", de: "17 Zeichen", fr: "17 caractères", it: "17 caratteri", ru: "17 символов" },
+            "مثال: 6 سلندر 4.0L - أوتوماتيك - 4WD": {
+                en: "e.g., V6 4.0L - Automatic - 4WD", de: "z.B. V6 4.0L - Automatik - 4WD",
+                fr: "ex. : V6 4.0L - Automatique - 4WD", it: "es. V6 4.0L - Automatico - 4WD", ru: "напр.: V6 4.0L - Автомат - 4WD"
+            },
+            "مثال: تعمل وتسير - صبغ رفرف أمامي": {
+                en: "e.g., Runs & Drives - Front fender painted", de: "z.B. Fährt - Kotflügel vorne lackiert",
+                fr: "ex. : Roule - Aile avant repeinte", it: "es. Marcia - Parafango anteriore verniciato", ru: "напр.: На ходу - Окрас переднего крыла"
+            },
+            "فتحة سقف، جلد، شاشة، كاميرا 360، الإيرباقات سليمة...": {
+                en: "Sunroof, leather, screen, 360 camera, intact airbags...", de: "Schiebedach, Leder, Display, 360°-Kamera, Airbags intakt...",
+                fr: "Toit ouvrant, cuir, écran, caméra 360, airbags intacts...", it: "Tettuccio, pelle, schermo, camera 360, airbag integri...", ru: "Люк, кожа, экран, камера 360, подушки целые..."
+            },
+            "يُملأ بعد الفوز": { en: "Fill after winning", de: "Nach Gewinn ausfüllen", fr: "Remplir après gain", it: "Compila dopo vincita", ru: "Заполнить после победы" }
         };
 
+        function tStr(arText) {
+            if (!arText || currentLang === 'ar') return arText;
+            const clean = String(arText).trim();
+            for (const [k, v] of Object.entries(FULL_DICT)) {
+                if (clean === k && v[currentLang]) return v[currentLang];
+                if (clean.startsWith(k) && v[currentLang]) {
+                    return clean.replace(k, v[currentLang]);
+                }
+            }
+            return arText;
+        }
+
         function setAppLanguage(lang) {
+            const prevLang = currentLang;
             currentLang = lang;
             localStorage.setItem(STORAGE_LANG_KEY, lang);
 
@@ -3599,14 +3659,65 @@
             if (s1) s1.value = lang;
             if (s2) s2.value = lang;
 
+            if (lang === 'ar' && prevLang !== 'ar') {
+                location.reload();
+                return;
+            }
+
             const isRTL = (lang === 'ar');
             document.documentElement.lang = lang;
             document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
 
-            applyDOMTranslations(document.body);
+            applyFullDOMTranslation(document.body);
         }
 
-        function applyDOMTranslations(root) {
+        function translateDynamicPattern(str) {
+            const s = str.trim();
+            if (s.startsWith('تم الفوز بـ ') && s.endsWith(' سيارة')) {
+                const n = s.replace(/\D/g, '');
+                return { en: `Won ${n} car(s)`, de: `${n} Fahrzeug(e) gewonnen`, fr: `${n} véhicule(s) remporté(s)`, it: `${n} auto vinte`, ru: `Выиграно: ${n} авто` }[currentLang];
+            }
+            if (s.endsWith(' صفقات ذهبية نشطة')) {
+                const n = s.replace(/\D/g, '');
+                return { en: `${n} active golden deal(s)`, de: `${n} aktive Top-Deals`, fr: `${n} affaire(s) en or`, it: `${n} affari d'oro`, ru: `Золотых сделок: ${n}` }[currentLang];
+            }
+            if (s.startsWith('متوسط العائد:')) {
+                const p = s.split(':')[1]?.trim() || '0%';
+                return { en: `Avg ROI: ${p}`, de: `Ø ROI: ${p}`, fr: `ROI moyen : ${p}`, it: `ROI medio: ${p}`, ru: `Средний ROI: ${p}` }[currentLang];
+            }
+            if (s.startsWith('شامل الضريبة:')) {
+                const a = s.split(':')[1]?.trim() || '';
+                return { en: `Incl. Tax: ${a}`, de: `Inkl. MwSt.: ${a}`, fr: `TTC : ${a}`, it: `IVA incl.: ${a}`, ru: `С налогом: ${a}` }[currentLang];
+            }
+            if (s.startsWith('التكلفة الكلية:')) {
+                const a = s.split(':')[1]?.trim() || '';
+                return { en: `Total Cost: ${a}`, de: `Gesamtkosten: ${a}`, fr: `Coût total : ${a}`, it: `Costo totale: ${a}`, ru: `Общая стоимость: ${a}` }[currentLang];
+            }
+            if (s.startsWith('المزايدة الآمنة المقترحة:')) {
+                const a = s.split(':')[1]?.trim() || '';
+                return { en: `Safe Suggested Bid: ${a}`, de: `Empfohlenes sicheres Gebot: ${a}`, fr: `Enchère sûre suggérée : ${a}`, it: `Offerta sicura consigliata: ${a}`, ru: `Безопасная ставка: ${a}` }[currentLang];
+            }
+            if (s.startsWith('المتبقي:')) {
+                const a = s.split(':')[1]?.trim() || '';
+                return { en: `Remaining: ${a}`, de: `Verbleibend: ${a}`, fr: `Restant : ${a}`, it: `Rimanente: ${a}`, ru: `Остаток: ${a}` }[currentLang];
+            }
+            if (s.startsWith('وقت الدخول:')) {
+                const a = s.replace('وقت الدخول:', '').trim();
+                return { en: `Login Time: ${a}`, de: `Anmeldezeit: ${a}`, fr: `Connexion : ${a}`, it: `Accesso: ${a}`, ru: `Время входа: ${a}` }[currentLang];
+            }
+            if (s.startsWith('اللوت:')) {
+                return str.replace('اللوت:', { en: 'Lot:', de: 'Los:', fr: 'Lot :', it: 'Lotto:', ru: 'Лот:' }[currentLang]);
+            }
+            if (s.includes('كمبيوتر / لابتوب')) {
+                return str.replace('كمبيوتر / لابتوب', { en: 'PC / Laptop', de: 'PC / Laptop', fr: 'PC / Portable', it: 'PC / Laptop', ru: 'ПК / Ноутбук' }[currentLang]);
+            }
+            if (s.includes('هاتف / تابلت')) {
+                return str.replace('هاتف / تابلت', { en: 'Phone / Tablet', de: 'Handy / Tablet', fr: 'Mobile / Tablette', it: 'Telefono / Tablet', ru: 'Телефон / Планшет' }[currentLang]);
+            }
+            return null;
+        }
+
+        function applyFullDOMTranslation(root) {
             if (!root || currentLang === 'ar') return;
 
             const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
@@ -3616,66 +3727,35 @@
                 const trimmed = raw.trim();
                 if (!trimmed) continue;
 
-                if (I18N_DICT[trimmed] && I18N_DICT[trimmed][currentLang]) {
-                    node.nodeValue = raw.replace(trimmed, I18N_DICT[trimmed][currentLang]);
-                } else if (trimmed.startsWith('تم الفوز بـ ') && trimmed.endsWith(' سيارة')) {
-                    const n = trimmed.replace(/\D/g, '');
-                    const map = {
-                        en: `Won ${n} car(s)`, de: `${n} Fahrzeug(e) gewonnen`,
-                        fr: `${n} véhicule(s) remporté(s)`, it: `${n} auto vinte`, ru: `Выиграно: ${n} авто`
-                    };
-                    node.nodeValue = raw.replace(trimmed, map[currentLang]);
-                } else if (trimmed.endsWith(' صفقات ذهبية نشطة')) {
-                    const n = trimmed.replace(/\D/g, '');
-                    const map = {
-                        en: `${n} active golden deal(s)`, de: `${n} aktive Top-Deals`,
-                        fr: `${n} affaire(s) en or active(s)`, it: `${n} affari d'oro attivi`, ru: `Активных золотых сделок: ${n}`
-                    };
-                    node.nodeValue = raw.replace(trimmed, map[currentLang]);
-                } else if (trimmed.startsWith('متوسط العائد:')) {
-                    const pct = trimmed.split(':')[1]?.trim() || '0%';
-                    const map = {
-                        en: `Avg ROI: ${pct}`, de: `Ø ROI: ${pct}`,
-                        fr: `ROI moyen : ${pct}`, it: `ROI medio: ${pct}`, ru: `Средний ROI: ${pct}`
-                    };
-                    node.nodeValue = raw.replace(trimmed, map[currentLang]);
-                } else if (trimmed.startsWith('شامل الضريبة:')) {
-                    const amt = trimmed.split(':')[1]?.trim() || '';
-                    const map = {
-                        en: `Incl. Tax: ${amt}`, de: `Inkl. MwSt.: ${amt}`,
-                        fr: `TTC : ${amt}`, it: `IVA incl.: ${amt}`, ru: `С налогом: ${amt}`
-                    };
-                    node.nodeValue = raw.replace(trimmed, map[currentLang]);
-                } else if (trimmed.startsWith('التكلفة الكلية:')) {
-                    const amt = trimmed.split(':')[1]?.trim() || '';
-                    const map = {
-                        en: `Total Cost: ${amt}`, de: `Gesamtkosten: ${amt}`,
-                        fr: `Coût total : ${amt}`, it: `Costo totale: ${amt}`, ru: `Общая стоимость: ${amt}`
-                    };
-                    node.nodeValue = raw.replace(trimmed, map[currentLang]);
+                if (FULL_DICT[trimmed] && FULL_DICT[trimmed][currentLang]) {
+                    node.nodeValue = raw.replace(trimmed, FULL_DICT[trimmed][currentLang]);
+                } else {
+                    const dyn = translateDynamicPattern(trimmed);
+                    if (dyn) {
+                        node.nodeValue = raw.replace(trimmed, dyn);
+                    }
                 }
             }
 
             root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
                 const ph = el.getAttribute('placeholder');
-                if (PLACEHOLDER_DICT[ph] && PLACEHOLDER_DICT[ph][currentLang]) {
-                    el.setAttribute('placeholder', PLACEHOLDER_DICT[ph][currentLang]);
+                if (PLACEHOLDER_FULL[ph] && PLACEHOLDER_FULL[ph][currentLang]) {
+                    el.setAttribute('placeholder', PLACEHOLDER_FULL[ph][currentLang]);
                 }
             });
         }
 
-        // مراقبة تلقائية لأي عناصر يتم رسمها ديناميكياً (البطاقات، الجداول، النوافذ، الإشعارات)
-        const i18nObserver = new MutationObserver((mutations) => {
+        const fullI18nObserver = new MutationObserver((mutations) => {
             if (currentLang === 'ar') return;
             mutations.forEach(m => {
                 m.addedNodes.forEach(n => {
-                    if (n.nodeType === 1) applyDOMTranslations(n);
+                    if (n.nodeType === 1) applyFullDOMTranslation(n);
                 });
             });
         });
 
         document.addEventListener('DOMContentLoaded', () => {
-            i18nObserver.observe(document.body, { childList: true, subtree: true });
+            fullI18nObserver.observe(document.body, { childList: true, subtree: true });
             if (currentLang !== 'ar') {
                 setAppLanguage(currentLang);
             }
