@@ -240,7 +240,8 @@
                         <i class="fa-solid fa-circle-notch fa-spin text-amber-600"></i>
                         <span>جاري الربط...</span>
                     </span>
-                </div> <div class="flex items-center justify-between bg-[#ECEFF5] px-3.5 py-2 rounded-xl border border-[#D1D9E6]">
+                </div>
+                <div class="flex items-center justify-between bg-[#ECEFF5] px-3.5 py-2 rounded-xl border border-[#D1D9E6]">
                     <span class="text-xs font-extrabold text-[#0B1E38] flex items-center gap-1.5">
                         <i class="fa-solid fa-globe text-[#D97706]"></i>
                         <span>اللغة / Language</span>
@@ -943,7 +944,7 @@
                     <div class="space-y-3.5">
                         <h3 class="text-xs sm:text-sm font-black text-[#0B1E38] border-b border-[#D1D9E6] pb-2 flex items-center gap-1.5">
                             <i class="fa-solid fa-circle-info text-[#D97706]"></i>
-                            1. بيانات السيارة ومنصة المزاد والرابط
+1. بيانات السيارة ومنصة المزاد والرابط
                         </h3>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -1026,7 +1027,7 @@
                     <div class="space-y-3.5">
                         <h3 class="text-xs sm:text-sm font-black text-[#0B1E38] border-b border-[#D1D9E6] pb-2 flex items-center gap-1.5">
                             <i class="fa-solid fa-wrench text-[#D97706]"></i>
-                            2. مواصفات السيارة والحالة الفنية
+2. مواصفات السيارة والحالة الفنية
                         </h3>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -1065,6 +1066,41 @@
                                 <textarea id="f-specs" rows="2" placeholder="فتحة سقف، جلد، شاشة، كاميرا 360، الإيرباقات سليمة..."
                                     class="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D1D9E6] text-sm focus:ring-2 focus:ring-[#0B1E38] focus:outline-none"></textarea>
                             </div>
+
+                            <!-- رفع تقرير فحص السيارة PDF (اختياري تماماً) -->
+                            <div class="sm:col-span-2 lg:col-span-4">
+                                <div class="flex flex-wrap items-center justify-between gap-1 mb-1.5">
+                                    <label class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-file-pdf text-rose-700"></i>
+                                        <span>تقرير فحص السيارة (PDF) — اختياري</span>
+                                    </label>
+                                    <span class="text-[11px] font-semibold text-slate-500">اختياري • بحد أقصى 1.8 MB للمزامنة السحابية</span>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2.5 bg-white p-3 rounded-xl border border-dashed border-[#94A3B8]">
+                                    <label class="px-3.5 py-2 rounded-xl bg-[#ECEFF5] hover:bg-[#0B1E38] hover:text-white text-[#0B1E38] border border-[#D1D9E6] text-xs font-extrabold flex items-center gap-2 cursor-pointer transition">
+                                        <i class="fa-solid fa-upload"></i>
+                                        <span>اختيار ملف PDF</span>
+                                        <input type="file" id="f-report-pdf" accept="application/pdf,.pdf" class="hidden" onchange="handleReportPdfUpload(event)">
+                                    </label>
+
+                                    <div id="f-report-pdf-status" class="flex-1 text-xs font-semibold text-slate-500 truncate">
+                                        لم يتم إرفاق تقرير فحص (اختياري)
+                                    </div>
+
+                                    <div id="f-report-pdf-actions" class="hidden items-center gap-1.5">
+                                        <button type="button" onclick="previewFormReportPdf()"
+                                            class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-extrabold flex items-center gap-1 transition">
+                                            <i class="fa-solid fa-eye"></i>
+                                            <span>معاينة التقرير</span>
+                                        </button>
+                                        <button type="button" onclick="clearFormReportPdf()" title="إزالة ملف التقرير"
+                                            class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-extrabold transition">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1072,7 +1108,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#D1D9E6] pb-2">
                             <h3 class="text-xs sm:text-sm font-black text-[#0B1E38] flex items-center gap-1.5">
                                 <i class="fa-solid fa-calculator text-[#059669]"></i>
-                                3. الحاسبة المالية (أقصى مزايدة، الضريبة، والربح المتوقع)
+3. الحاسبة المالية (أقصى مزايدة، الضريبة، والربح المتوقع)
                             </h3>
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" onclick="toggleReverseCalc()"
@@ -1288,6 +1324,9 @@
         let currentSessionId = null;
         let heartbeatTimer = null;
 
+        // متغير مؤقت لتقرير الفحص PDF المرفوع في النموذج (اختياري)
+        let currentFormReportPdf = null;
+
         let settings = {
             currency: 'AED',
             viewMode: 'cards',
@@ -1451,7 +1490,6 @@
                     updateCloudSyncBadge(snap.val() === true);
                 });
 
-                // الاستماع لحالة المصادقة الحقيقية من خادم Firebase
                 fbAuth.onAuthStateChanged(async (fbUser) => {
                     if (fbUser) {
                         await onFirebaseUserAuthenticated(fbUser);
@@ -1474,7 +1512,6 @@
             carsRef = fbDb.ref(FB_CARS_PATH);
             logsRef = fbDb.ref(FB_LOGS_PATH);
 
-            // قراءة أو إنشاء ملف العضو في السحابة بعد المصادقة
             let existingProfile = null;
             try {
                 const snap = await profilesRef.child(fbUser.uid).once('value');
@@ -1495,16 +1532,13 @@
 
             profilesRef.child(fbUser.uid).set(currentUser).catch(() => {});
 
-            // إظهار التطبيق وإخفاء شاشة الدخول
             document.getElementById('login-gate').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
             document.getElementById('login-password').value = '';
             updateHeaderUserUI();
 
-            // ربط المستمعين الحيين لقاعدة البيانات المحمية (auth != null)
             attachProtectedDatabaseListeners();
 
-            // بدء تسجيل الجلسة والـ IP
             if (!currentSessionId) {
                 initSessionTracking();
             }
@@ -1533,7 +1567,6 @@
         }
 
         function attachProtectedDatabaseListeners() {
-            // 1. ملفات الأعضاء والصلاحيات
             profilesRef.on('value', (snapshot) => {
                 profilesMap = snapshot.val() || {};
                 if (currentUser && profilesMap[currentUser.uid]) {
@@ -1546,7 +1579,6 @@
                 renderAdminUsersTable();
             });
 
-            // 2. قائمة السيارات المشتركة
             carsRef.on('value', (snapshot) => {
                 const val = snapshot.val();
                 if (val === null) {
@@ -1569,7 +1601,6 @@
                 if (currentUser) renderApp();
             });
 
-            // 3. سجل الدخول والخروج والـ IP
             logsRef.limitToLast(100).on('value', (snapshot) => {
                 const val = snapshot.val();
                 if (val) {
@@ -1684,7 +1715,7 @@
         }
 
         // =====================================================================
-        // إعدادات الحساب الشخصي (تغيير كلمة المرور أو اسم العرض عبر Firebase Auth)
+        // إعدادات الحساب الشخصي
         // =====================================================================
         function openAccountSettingsModal() {
             if (!currentUser) return;
@@ -1782,7 +1813,7 @@
         }
 
         // =====================================================================
-        // لوحة إدارة المستخدمين والصلاحيات (خاصة بالأدمن shihapi فقط)
+        // لوحة إدارة المستخدمين والصلاحيات
         // =====================================================================
         function openAdminUsersModal() {
             if (!currentUser || currentUser.role !== 'admin') {
@@ -2321,6 +2352,7 @@
                     engine: '6 سلندر 4.0L - أوتوماتيك - 4WD',
                     damage: 'حالة ممتازة - صبغ رفرف أمامي يمين فقط',
                     specs: 'فتحة سقف، ثلاجة، شاشة كبيرة، كاميرا خلفية، حساسات، دفلوك.',
+                    reportPdf: null,
                     maxBid: 135000,
                     taxRate: 5,
                     auctionFees: 1600,
@@ -2346,6 +2378,7 @@
                     engine: '6 سلندر 3.5L - 8 سرعات أوتوماتيك',
                     damage: 'سليمة بالكامل - فحص الوكالة',
                     specs: 'مقاعد جلد أحمر، بروجكتر، رادار، نقطة عمياء، سقف بانوراما.',
+                    reportPdf: null,
                     maxBid: 118000,
                     taxRate: 0,
                     auctionFees: 1500,
@@ -2566,6 +2599,7 @@
                 const st = statusConfig[normStatus] || statusConfig.watching;
                 const pr = priorityConfig[car.priority] || priorityConfig.good;
                 const displayPlatform = getCarDisplayPlatform(car);
+                const hasPdf = !!(car.reportPdf && car.reportPdf.dataUrl);
 
                 let profitBoxClass = 'text-emerald-900 bg-[#059669]/10 border-[#059669]/30';
                 if (fin.effectiveProfit < 0) {
@@ -2659,14 +2693,24 @@
                         </div>
                     </div>
 
-                    <div class="px-4 py-2.5 bg-[#ECEFF5] border-t border-[#D1D9E6] flex items-center justify-between gap-2">
-                        ${car.url ? `
-                            <a href="${escapeHTML(car.url)}" target="_blank" rel="noopener noreferrer"
-                                class="px-3.5 py-1.5 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
-                                <span>رابط المزاد</span>
-                                <i class="fa-solid fa-up-right-from-square"></i>
-                            </a>
-                        ` : '<span class="text-[11px] text-slate-400 font-semibold">بدون رابط</span>'}
+                    <div class="px-4 py-2.5 bg-[#ECEFF5] border-t border-[#D1D9E6] flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${car.url ? `
+                                <a href="${escapeHTML(car.url)}" target="_blank" rel="noopener noreferrer"
+                                    class="px-3 py-1.5 rounded-xl bg-[#0B1E38] hover:bg-[#163258] text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                                    <span>رابط المزاد</span>
+                                    <i class="fa-solid fa-up-right-from-square"></i>
+                                </a>
+                            ` : '<span class="text-[11px] text-slate-400 font-semibold">بدون رابط</span>'}
+
+                            ${hasPdf ? `
+                                <button type="button" onclick="openCarReportPdf('${car.id}')" title="${escapeHTML(car.reportPdf.name || 'تقرير الفحص PDF')}"
+                                    class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <span>تقرير الفحص PDF</span>
+                                </button>
+                            ` : ''}
+                        </div>
 
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="openCarModal('${car.id}')" title="تعديل" class="p-2 rounded-xl bg-[#F4F6FA] hover:bg-white text-[#0B1E38] border border-[#D1D9E6] transition">
@@ -2694,6 +2738,7 @@
                 const st = statusConfig[normStatus] || statusConfig.watching;
                 const displayPlatform = getCarDisplayPlatform(car);
                 const profitText = fin.effectiveProfit >= 0 ? 'text-[#059669]' : 'text-rose-700';
+                const hasPdf = !!(car.reportPdf && car.reportPdf.dataUrl);
 
                 return `
                 <tr class="border-b border-[#D1D9E6] hover:bg-[#ECEFF5]/70 transition">
@@ -2731,6 +2776,11 @@
                                     <i class="fa-solid fa-up-right-from-square"></i>
                                 </a>
                             ` : ''}
+                            ${hasPdf ? `
+                                <button type="button" onclick="openCarReportPdf('${car.id}')" title="تقرير الفحص PDF" class="p-2 rounded-lg bg-rose-700 text-white hover:bg-rose-800 transition">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                </button>
+                            ` : ''}
                             <button type="button" onclick="openCarModal('${car.id}')" title="تعديل" class="p-2 rounded-lg bg-[#ECEFF5] hover:bg-white border border-[#D1D9E6] text-[#0B1E38] transition">
                                 <i class="fa-solid fa-pen"></i>
                             </button>
@@ -2765,6 +2815,106 @@
         }
 
         // =====================================================================
+        // إدارة ملف تقرير فحص السيارة PDF (اختياري)
+        // =====================================================================
+        function updateReportPdfFormUI() {
+            const statusEl = document.getElementById('f-report-pdf-status');
+            const actionsEl = document.getElementById('f-report-pdf-actions');
+            if (!statusEl || !actionsEl) return;
+
+            if (currentFormReportPdf && currentFormReportPdf.dataUrl) {
+                const kb = Math.max(1, Math.round((currentFormReportPdf.size || 0) / 1024));
+                statusEl.innerHTML = `<span class="text-emerald-800 font-extrabold"><i class="fa-solid fa-circle-check text-[#059669] ml-1"></i>${escapeHTML(currentFormReportPdf.name)} (${kb} KB)</span>`;
+                actionsEl.classList.remove('hidden');
+                actionsEl.classList.add('flex');
+            } else {
+                statusEl.innerHTML = `<span class="text-slate-500">لم يتم إرفاق تقرير فحص (اختياري)</span>`;
+                actionsEl.classList.add('hidden');
+                actionsEl.classList.remove('flex');
+            }
+        }
+
+        function handleReportPdfUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                showToast('يرجى اختيار ملف بصيغة PDF فقط', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const MAX_PDF_BYTES = 1.8 * 1024 * 1024; // 1.8 MB
+            if (file.size > MAX_PDF_BYTES) {
+                showToast('حجم ملف PDF كبير جداً (الحد الأقصى 1.8 MB للمزامنة السحابية)', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                currentFormReportPdf = {
+                    name: file.name,
+                    size: file.size,
+                    dataUrl: e.target.result
+                };
+                updateReportPdfFormUI();
+                showToast('تم إرفاق تقرير الفحص PDF بنجاح', 'success');
+            };
+            reader.onerror = () => {
+                showToast('تعذر قراءة ملف PDF', 'error');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearFormReportPdf() {
+            currentFormReportPdf = null;
+            const input = document.getElementById('f-report-pdf');
+            if (input) input.value = '';
+            updateReportPdfFormUI();
+            showToast('تمت إزالة ملف التقرير', 'info');
+        }
+
+        function openPdfDataUrl(pdfObj) {
+            if (!pdfObj || !pdfObj.dataUrl) return;
+            try {
+                const parts = pdfObj.dataUrl.split(',');
+                const byteString = atob(parts[1]);
+                const ab = new ArrayBuffer(byteString.length);
+                const ia = new Uint8Array(ab);
+                for (let i = 0; i < byteString.length; i++) {
+                    ia[i] = byteString.charCodeAt(i);
+                }
+                const blob = new Blob([ab], { type: 'application/pdf' });
+                const blobUrl = URL.createObjectURL(blob);
+                const win = window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                if (!win) {
+                    downloadBlob(blob, pdfObj.name || 'SHIHAPI_Car_Report.pdf');
+                }
+            } catch (err) {
+                const a = document.createElement('a');
+                a.href = pdfObj.dataUrl;
+                a.download = pdfObj.name || 'SHIHAPI_Car_Report.pdf';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        }
+
+        function previewFormReportPdf() {
+            openPdfDataUrl(currentFormReportPdf);
+        }
+
+        function openCarReportPdf(carId) {
+            const car = cars.find(c => c.id === carId);
+            if (!car || !car.reportPdf) {
+                showToast('لا يوجد تقرير PDF مرفق لهذه السيارة', 'info');
+                return;
+            }
+            openPdfDataUrl(car.reportPdf);
+        }
+
+        // =====================================================================
         // نموذج إضافة / تعديل سيارة والحاسبة العكسية
         // =====================================================================
         function handlePlatformChange() {
@@ -2792,6 +2942,7 @@
             const form = document.getElementById('car-form');
             form.reset();
             document.getElementById('reverse-calc-box').classList.add('hidden');
+            currentFormReportPdf = null;
 
             if (carId) {
                 const car = cars.find(c => c.id === carId);
@@ -2813,6 +2964,7 @@
                 document.getElementById('f-engine').value = car.engine || '';
                 document.getElementById('f-damage').value = car.damage || '';
                 document.getElementById('f-specs').value = car.specs || '';
+                currentFormReportPdf = car.reportPdf ? { ...car.reportPdf } : null;
                 document.getElementById('f-use-emirates-rules').checked = !!car.useEmiratesRules;
                 document.getElementById('f-max-bid').value = car.maxBid || '';
                 document.getElementById('f-tax-rate').value = car.taxRate ?? 5;
@@ -2827,6 +2979,7 @@
                 document.getElementById('f-use-emirates-rules').checked = true;
             }
 
+            updateReportPdfFormUI();
             handlePlatformChange();
             calculateFormFinancials();
             modal.classList.remove('hidden');
@@ -2934,6 +3087,7 @@
                 engine: document.getElementById('f-engine').value.trim(),
                 damage: document.getElementById('f-damage').value.trim(),
                 specs: document.getElementById('f-specs').value.trim(),
+                reportPdf: currentFormReportPdf ? { ...currentFormReportPdf } : null,
                 maxBid: Number(document.getElementById('f-max-bid').value) || 0,
                 taxRate: Number(document.getElementById('f-tax-rate').value) || 0,
                 auctionFees: Number(document.getElementById('f-auction-fees').value) || 0,
@@ -2997,7 +3151,7 @@
                         views: [{ rightToLeft: true }]
                     });
 
-                    ws.mergeCells('A1:P1');
+                    ws.mergeCells('A1:Q1');
                     const titleCell = ws.getCell('A1');
                     titleCell.value = 'SHIHAPI AUTOMOTIVE DEAL TOOL — كشف صفقات المزادات';
                     titleCell.font = { name: 'Cairo', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -3008,7 +3162,7 @@
                     const headers = [
                         '#', 'السيارة والموديل', 'رقم اللوت (Lot)', 'منصة المزاد',
                         'موعد المزاد', 'الحالة', 'العداد', 'رقم الشاسيه (VIN)',
-                        'المحرك', 'حالة الضرر', 'المواصفات',
+                        'المحرك', 'حالة الضرر', 'المواصفات', 'تقرير الفحص PDF',
                         `أقصى مزايدة (${curSym})`, `شامل الضريبة (${curSym})`,
                         `المدفوع فعلياً (${curSym})`, `البيع المتوقع (${curSym})`,
                         `صافي الربح (${curSym})`
@@ -3037,6 +3191,7 @@
                             c.engine || '',
                             c.damage || '',
                             c.specs || '',
+                            c.reportPdf ? (c.reportPdf.name || 'مرفق PDF') : 'غير مرفق',
                             Math.round(fin.maxBid),
                             Math.round(fin.maxAfterTax),
                             Math.round(fin.actualPaid),
@@ -3044,14 +3199,14 @@
                             Math.round(fin.effectiveProfit)
                         ]);
                         row.eachCell((cell, colNum) => {
-                            cell.font = { name: 'Cairo', size: 10, bold: colNum === 2 || colNum === 16 };
+                            cell.font = { name: 'Cairo', size: 10, bold: colNum === 2 || colNum === 17 };
                             cell.alignment = { vertical: 'middle', horizontal: colNum === 2 || colNum === 11 ? 'right' : 'center' };
-                            if (colNum >= 12) cell.numFmt = '#,##0';
+                            if (colNum >= 13) cell.numFmt = '#,##0';
                         });
                     });
 
                     ws.columns.forEach((col, i) => {
-                        col.width = [6, 28, 16, 24, 20, 16, 16, 20, 22, 24, 30, 18, 18, 18, 18, 18][i] || 16;
+                        col.width = [6, 28, 16, 24, 20, 16, 16, 20, 22, 24, 30, 20, 18, 18, 18, 18, 18][i] || 16;
                     });
 
                     const buffer = await wb.xlsx.writeBuffer();
@@ -3066,7 +3221,6 @@
                 }
             }
 
-            // SheetJS Fallback (if ExcelJS fails)
             if (typeof XLSX !== 'undefined') {
                 const rows = cars.map((c, index) => {
                     const fin = getCarFinancials(c);
@@ -3083,6 +3237,7 @@
                         'المحرك': c.engine || '',
                         'حالة الضرر': c.damage || '',
                         'المواصفات': c.specs || '',
+                        'تقرير الفحص PDF': c.reportPdf ? (c.reportPdf.name || 'مرفق PDF') : 'غير مرفق',
                         [`أقصى مزايدة (${curSym})`]: Math.round(fin.maxBid),
                         [`شامل الضريبة (${curSym})`]: Math.round(fin.maxAfterTax),
                         [`المدفوع فعلياً (${curSym})`]: Math.round(fin.actualPaid),
@@ -3162,7 +3317,11 @@
                     car.vin ? `VIN: ${car.vin}` : ''
                 ].filter(Boolean).join(' | ');
 
-                const notesLine = [car.damage, car.specs].filter(Boolean).join(' — ');
+                const notesLine = [
+                    car.damage,
+                    car.specs,
+                    car.reportPdf ? `📄 تقرير فحص PDF مرفق (${car.reportPdf.name})` : ''
+                ].filter(Boolean).join(' — ');
                 const cleanUrl = (car.url || '').trim();
 
                 return `
@@ -3578,6 +3737,32 @@
             "لا توجد سيارات مطابقة للعرض": { en: "No matching cars found", de: "Keine passenden Fahrzeuge gefunden", fr: "Aucun véhicule correspondant", it: "Nessuna auto corrispondente", ru: "Подходящих авто не найдено" },
             "إضافة أول سيارة الآن": { en: "Add First Car Now", de: "Erstes Fahrzeug hinzufügen", fr: "Ajouter le premier véhicule", it: "Aggiungi prima auto", ru: "Добавить первое авто" },
 
+            // --- Report PDF Upload (Optional) ---
+            "تقرير فحص السيارة (PDF) — اختياري": {
+                en: "Vehicle Inspection Report (PDF) — Optional",
+                de: "Fahrzeug-Inspektionsbericht (PDF) — Optional",
+                fr: "Rapport d'inspection (PDF) — Optionnel",
+                it: "Report di ispezione (PDF) — Opzionale",
+                ru: "Отчёт об осмотре авто (PDF) — Необязательно"
+            },
+            "اختياري • بحد أقصى 1.8 MB للمزامنة السحابية": {
+                en: "Optional • Max 1.8 MB for cloud sync",
+                de: "Optional • Max. 1,8 MB für Cloud-Sync",
+                fr: "Optionnel • Max 1,8 Mo pour synchro cloud",
+                it: "Opzionale • Max 1,8 MB per sync cloud",
+                ru: "Необязательно • Макс. 1,8 МБ для облака"
+            },
+            "اختيار ملف PDF": { en: "Choose PDF File", de: "PDF-Datei wählen", fr: "Choisir un PDF", it: "Scegli file PDF", ru: "Выбрать PDF файл" },
+            "لم يتم إرفاق تقرير فحص (اختياري)": {
+                en: "No inspection report attached (optional)",
+                de: "Kein Inspektionsbericht angehängt (optional)",
+                fr: "Aucun rapport joint (optionnel)",
+                it: "Nessun report allegato (opzionale)",
+                ru: "Отчёт об осмотре не прикреплён (необязательно)"
+            },
+            "معاينة التقرير": { en: "Preview Report", de: "Bericht ansehen", fr: "Aperçu du rapport", it: "Anteprima report", ru: "Просмотр отчёта" },
+            "تقرير الفحص PDF": { en: "Inspection PDF", de: "Prüfbericht PDF", fr: "Rapport PDF", it: "Report PDF", ru: "Отчёт PDF" },
+
             // --- Add / Edit Car Modal ---
             "إضافة سيارة جديدة للمزاد": { en: "Add New Auction Car", de: "Neues Auktionsfahrzeug hinzufügen", fr: "Ajouter un véhicule aux enchères", it: "Aggiungi nuova auto all'asta", ru: "Добавить авто на аукцион" },
             "تعديل بيانات السيارة": { en: "Edit Car Details", de: "Fahrzeugdaten bearbeiten", fr: "Modifier le véhicule", it: "Modifica dati auto", ru: "Редактировать авто" },
@@ -3649,193 +3834,137 @@
             "الموقع الجغرافي للـ IP": { en: "IP Geolocation", de: "IP-Standort", fr: "Géolocalisation IP", it: "Posizione geografica IP", ru: "Геолокация IP" },
             "المستخدم والجهاز": { en: "User & Device", de: "Benutzer & Gerät", fr: "Utilisateur & appareil", it: "Utente e dispositivo", ru: "Пользователь и устройство" },
             "يُسجل الدخول والخروج تلقائياً في السحابة": { en: "Login & logout automatically logged in cloud", de: "An- & Abmeldung automatisch gespeichert", fr: "Connexions enregistrées automatiquement", it: "Accessi registrati automaticamente nel cloud", ru: "Вход и выход автоматически сохраняются в облаке" },
-            "سجل تواريخ الدخول والخروج وعناوين الـ IP والمستخدمين": { en: "Login/Logout History, IP Addresses & Users", de: "An-/Abmeldeverlauf, IP-Adressen & Benutzer", fr: "Historique des connexions, IP & utilisateurs", it: "Cronologia accessi, IP e utenti", ru: "История входов/выходов, IP-адресов и пользователей" },
-            "متزامن سحابياً": { en: "Cloud Synced", de: "Cloud-synchronisiert", fr: "Synchronisé cloud", it: "Sincronizzato cloud", ru: "Синхронизировано" },
-            "المستخدم": { en: "User", de: "Benutzer", fr: "Utilisateur", it: "Utente", ru: "Пользователь" },
-            "تاريخ ووقت الدخول": { en: "Login Date & Time", de: "Anmeldedatum & -zeit", fr: "Date et heure de connexion", it: "Data e ora accesso", ru: "Дата и время входа" },
-            "تاريخ ووقت الخروج / آخر نشاط": { en: "Logout / Last Activity", de: "Abmeldung / Letzte Aktivität", fr: "Déconnexion / Dernière activité", it: "Uscita / Ultima attività", ru: "Выход / Последняя активность" },
-            "رقم الـ IP": { en: "IP Address", de: "IP-Adresse", fr: "Adresse IP", it: "Indirizzo IP", ru: "IP-адрес" },
-            "موقع الـ IP ومزود الخدمة": { en: "IP Location & ISP", de: "IP-Standort & Anbieter", fr: "Emplacement IP & FAI", it: "Posizione IP e ISP", ru: "Локация IP и провайдер" },
-            "الجهاز": { en: "Device", de: "Gerät", fr: "Appareil", it: "Dispositivo", ru: "Устройство" },
-            "جلسة نشطة حالياً": { en: "Active Session Now", de: "Aktive Sitzung", fr: "Session active", it: "Sessione attiva", ru: "Активная сессия" },
-            "إعدادات الحساب الشخصي": { en: "Personal Account Settings", de: "Persönliche Kontoeinstellungen", fr: "Paramètres du compte", it: "Impostazioni account", ru: "Настройки личного аккаунта" },
-            "لوحة تحكم المسؤول — إدارة المستخدمين والصلاحيات": { en: "Admin Control Panel — Users & Permissions", de: "Admin-Panel — Benutzer & Rechte", fr: "Panneau Admin — Utilisateurs & droits", it: "Pannello Admin — Utenti e permessi", ru: "Панель администратора — Пользователи и права" },
-            "تأكيد الإجراء": { en: "Confirm Action", de: "Aktion bestätigen", fr: "Confirmer l'action", it: "Conferma azione", ru: "Подтвердить действие" },
-            "نعم، تأكيد": { en: "Yes, Confirm", de: "Ja, bestätigen", fr: "Oui, confirmer", it: "Sì, conferma", ru: "Да, подтвердить" },
+            "سجل تواريخ الدخول والخروج وعناوين الـ IP والمستخدمين": { en: "Login/Logout History, IP Addresses & Users", de: "An-/Abmeldeverlauf, IP-Adressen & Benutzer", fr: "Historique des connexions, adresses IP & utilisateurs", it: "Cronologia accessi, indirizzi IP e utenti", ru: "История входов/выходов, IP-адресов и пользователей" },
+            "متزامن سحابياً": { en: "Cloud Synced", de: "Cloud-synchronisiert", fr: "Synchronisé sur le cloud", it: "Sincronizzato sul cloud", ru: "Синхронизировано с облаком" },
             "إضافة أمثلة تجريبية": { en: "Add Sample Cars", de: "Beispielfahrzeuge hinzufügen", fr: "Ajouter des exemples", it: "Aggiungi auto di esempio", ru: "Добавить примеры авто" },
-
-            // --- Excel & PDF Headers ---
-            "كشف صفقات مزادات السيارات والتحليل المالي": {
-                en: "Automotive Auction Deals & Financial Analysis Report",
-                de: "Autoauktions-Deals & Finanzanalysebericht",
-                fr: "Rapport des enchères auto & analyse financière",
-                it: "Report aste auto e analisi finanziaria",
-                ru: "Отчёт по автоаукционам и финансовый анализ"
-            },
-            "السيارة والموديل": { en: "Car & Model", de: "Fahrzeug & Modell", fr: "Véhicule & modèle", it: "Auto e modello", ru: "Автомобиль и модель" },
-            "الحالة": { en: "Status", de: "Status", fr: "Statut", it: "Stato", ru: "Статус" },
-            "العداد": { en: "Mileage", de: "Kilometerstand", fr: "Kilométrage", it: "Chilometraggio", ru: "Пробег" },
-            "المحرك": { en: "Engine", de: "Motor", fr: "Moteur", it: "Motore", ru: "Двигатель" },
-            "حالة الضرر": { en: "Damage / Condition", de: "Schaden / Zustand", fr: "Dommages / État", it: "Danni / Condizioni", ru: "Повреждения / Состояние" },
-            "المواصفات": { en: "Specifications", de: "Spezifikationen", fr: "Spécifications", it: "Specifiche", ru: "Характеристики" },
-            "مصاريف إضافية": { en: "Extra Costs", de: "Zusatzkosten", fr: "Frais annexes", it: "Spese extra", ru: "Доп. расходы" },
-            "صافي الربح المتوقع": { en: "Expected Net Profit", de: "Erwarteter Nettogewinn", fr: "Profit net attendu", it: "Profitto netto previsto", ru: "Ожидаемая чистая прибыль" },
-            "كم": { en: "km", de: "km", fr: "km", it: "km", ru: "км" },
-            "ميل": { en: "mi", de: "Meilen", fr: "mi", it: "mi", ru: "миль" }
+            "إعدادات الحساب الشخصي": { en: "Personal Account Settings", de: "Persönliche Kontoeinstellungen", fr: "Paramètres du compte personnel", it: "Impostazioni account personale", ru: "Настройки личного аккаунта" },
+            "حفظ كلمة المرور الجديدة": { en: "Save New Password", de: "Neues Passwort speichern", fr: "Enregistrer le mot de passe", it: "Salva nuova password", ru: "Сохранить новый пароль" },
+            "تحديث الاسم": { en: "Update Display Name", de: "Anzeigenamen aktualisieren", fr: "Mettre à jour le nom", it: "Aggiorna nome visualizzato", ru: "Обновить имя" },
+            "لوحة تحكم المسؤول — إدارة المستخدمين والصلاحيات": { en: "Admin Panel — User & Role Management", de: "Admin-Bereich — Benutzer & Rollen", fr: "Panneau Admin — Gestion des utilisateurs", it: "Pannello Admin — Gestione utenti e ruoli", ru: "Панель администратора — Пользователи и роли" }
         };
 
-        const PLACEHOLDER_FULL = {
+        const PLACEHOLDER_DICT = {
             "ابحث باسم السيارة، رقم اللوت (Lot)، رقم الشاسيه (VIN)، اسم المزاد، أو المواصفات...": {
-                en: "Search by car name, Lot number, VIN, auction platform, or specs...",
-                de: "Suche nach Fahrzeugname, Losnummer, FIN (VIN), Auktion oder Ausstattung...",
-                fr: "Rechercher par véhicule, numéro de lot, VIN, enchère ou options...",
-                it: "Cerca per nome auto, numero lotto, VIN, asta o specifiche...",
-                ru: "Поиск по названию авто, номеру лота, VIN, аукциону или характеристикам..."
+                en: "Search by car name, Lot #, VIN, auction platform, or specs...",
+                de: "Suche nach Fahrzeug, Lot-Nr., VIN, Auktion oder Ausstattung...",
+                fr: "Rechercher par véhicule, lot, VIN, enchère ou options...",
+                it: "Cerca per auto, lotto, VIN, asta o caratteristiche...",
+                ru: "Поиск по названию авто, номеру лота, VIN, аукциону..."
             },
             "مثال: تويوتا لاندكروزر GXR 2021": {
-                en: "e.g., 2021 Toyota Land Cruiser GXR", de: "z.B. Toyota Land Cruiser GXR 2021",
-                fr: "ex. : Toyota Land Cruiser GXR 2021", it: "es. Toyota Land Cruiser GXR 2021", ru: "напр.: Toyota Land Cruiser GXR 2021"
+                en: "e.g., 2021 Toyota Land Cruiser GXR",
+                de: "z. B. Toyota Land Cruiser GXR 2021",
+                fr: "ex. : Toyota Land Cruiser GXR 2021",
+                it: "es. Toyota Land Cruiser GXR 2021",
+                ru: "напр.: Toyota Land Cruiser GXR 2021"
             },
-            "مثال: 48291043": { en: "e.g., 48291043", de: "z.B. 48291043", fr: "ex. : 48291043", it: "es. 48291043", ru: "напр.: 48291043" },
-            "مثال: 65000": { en: "e.g., 65000", de: "z.B. 65000", fr: "ex. : 65000", it: "es. 65000", ru: "напр.: 65000" },
-            "17 حرف ورقم": { en: "17 characters", de: "17 Zeichen", fr: "17 caractères", it: "17 caratteri", ru: "17 символов" },
+            "مثال: 48291043": { en: "e.g., 48291043", de: "z. B. 48291043", fr: "ex. : 48291043", it: "es. 48291043", ru: "напр.: 48291043" },
+            "مثال: 65000": { en: "e.g., 65000", de: "z. B. 65000", fr: "ex. : 65000", it: "es. 65000", ru: "напр.: 65000" },
+            "17 حرف ورقم": { en: "17-character VIN", de: "17-stellige VIN", fr: "VIN à 17 caractères", it: "VIN di 17 caratteri", ru: "17-значный VIN" },
             "مثال: 6 سلندر 4.0L - أوتوماتيك - 4WD": {
-                en: "e.g., V6 4.0L - Automatic - 4WD", de: "z.B. V6 4.0L - Automatik - 4WD",
-                fr: "ex. : V6 4.0L - Automatique - 4WD", it: "es. V6 4.0L - Automatico - 4WD", ru: "напр.: V6 4.0L - Автомат - 4WD"
+                en: "e.g., V6 4.0L - Automatic - 4WD",
+                de: "z. B. V6 4.0L - Automatik - 4WD",
+                fr: "ex. : V6 4.0L - Automatique - 4x4",
+                it: "es. V6 4.0L - Automatico - 4WD",
+                ru: "напр.: V6 4.0L - Автомат - 4WD"
             },
             "مثال: تعمل وتسير - صبغ رفرف أمامي": {
-                en: "e.g., Runs & Drives - Front fender painted", de: "z.B. Fährt - Kotflügel vorne lackiert",
-                fr: "ex. : Roule - Aile avant repeinte", it: "es. Marcia - Parafango anteriore verniciato", ru: "напр.: На ходу - Окрас переднего крыла"
+                en: "e.g., Run & Drive - Front fender repainted",
+                de: "z. B. Fahrbereit - Kotflügel nachlackiert",
+                fr: "ex. : Roule et démarre - Aile avant repeinte",
+                it: "es. Marcia e guida - Parafango riverniciato",
+                ru: "напр.: На ходу - Окрашено переднее крыло"
             },
             "فتحة سقف، جلد، شاشة، كاميرا 360، الإيرباقات سليمة...": {
-                en: "Sunroof, leather, screen, 360 camera, intact airbags...", de: "Schiebedach, Leder, Display, 360°-Kamera, Airbags intakt...",
-                fr: "Toit ouvrant, cuir, écran, caméra 360, airbags intacts...", it: "Tettuccio, pelle, schermo, camera 360, airbag integri...", ru: "Люк, кожа, экран, камера 360, подушки целые..."
+                en: "Sunroof, leather, screen, 360 camera, intact airbags...",
+                de: "Schiebedach, Leder, Display, 360°-Kamera, Airbags intakt...",
+                fr: "Toit ouvrant, cuir, écran, caméra 360, airbags intacts...",
+                it: "Tetto apribile, pelle, schermo, telecamera 360, airbag integri...",
+                ru: "Люк, кожа, экран, камера 360, подушки безопасности целы..."
             },
-            "يُملأ بعد الفوز": { en: "Fill after winning", de: "Nach Gewinn ausfüllen", fr: "Remplir après gain", it: "Compila dopo vincita", ru: "Заполнить после победы" }
+            "يُملأ بعد الفوز": { en: "Fill after winning", de: "Nach Gewinn ausfüllen", fr: "Remplir après gain", it: "Compila dopo l'aggiudicazione", ru: "Заполнить после победы" }
         };
 
-        function tStr(arText) {
-            if (!arText || currentLang === 'ar') return arText;
-            const clean = String(arText).trim();
-            for (const [k, v] of Object.entries(FULL_DICT)) {
-                if (clean === k && v[currentLang]) return v[currentLang];
-                if (clean.startsWith(k) && v[currentLang]) {
-                    return clean.replace(k, v[currentLang]);
-                }
-            }
-            return arText;
+        const REVERSE_DICT = {};
+        Object.entries(FULL_DICT).forEach(([ar, langs]) => {
+            Object.values(langs).forEach(val => { REVERSE_DICT[val.trim()] = ar; });
+        });
+        const REVERSE_PH = {};
+        Object.entries(PLACEHOLDER_DICT).forEach(([ar, langs]) => {
+            Object.values(langs).forEach(val => { REVERSE_PH[val.trim()] = ar; });
+        });
+
+        function tr(arText) {
+            if (!arText) return arText;
+            const trimmed = arText.trim();
+            const baseAr = FULL_DICT[trimmed] ? trimmed : (REVERSE_DICT[trimmed] || trimmed);
+            if (currentLang === 'ar') return baseAr;
+            return FULL_DICT[baseAr]?.[currentLang] || arText;
         }
 
         function setAppLanguage(lang) {
-            const prevLang = currentLang;
+            if (!['ar', 'en', 'de', 'fr', 'it', 'ru'].includes(lang)) lang = 'ar';
             currentLang = lang;
             localStorage.setItem(STORAGE_LANG_KEY, lang);
 
-            const s1 = document.getElementById('lang-select');
-            const s2 = document.getElementById('login-lang-select');
-            if (s1) s1.value = lang;
-            if (s2) s2.value = lang;
-
-            if (lang === 'ar' && prevLang !== 'ar') {
-                location.reload();
-                return;
-            }
-
-            const isRTL = (lang === 'ar');
-            document.documentElement.lang = lang;
+            const isRTL = lang === 'ar';
+            document.documentElement.lang = lang === 'ar' ? 'ar-QA' : lang;
             document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
 
-            applyFullDOMTranslation(document.body);
+            const headerSel = document.getElementById('lang-select');
+            const loginSel = document.getElementById('login-lang-select');
+            if (headerSel) headerSel.value = lang;
+            if (loginSel) loginSel.value = lang;
+
+            translateDOMTree(document.body);
+            if (typeof renderApp === 'function' && currentUser) renderApp();
+            if (typeof calculatePurchasingPower === 'function') calculatePurchasingPower();
         }
 
-        function translateDynamicPattern(str) {
-            const s = str.trim();
-            if (s.startsWith('تم الفوز بـ ') && s.endsWith(' سيارة')) {
-                const n = s.replace(/\D/g, '');
-                return { en: `Won ${n} car(s)`, de: `${n} Fahrzeug(e) gewonnen`, fr: `${n} véhicule(s) remporté(s)`, it: `${n} auto vinte`, ru: `Выиграно: ${n} авто` }[currentLang];
-            }
-            if (s.endsWith(' صفقات ذهبية نشطة')) {
-                const n = s.replace(/\D/g, '');
-                return { en: `${n} active golden deal(s)`, de: `${n} aktive Top-Deals`, fr: `${n} affaire(s) en or`, it: `${n} affari d'oro`, ru: `Золотых сделок: ${n}` }[currentLang];
-            }
-            if (s.startsWith('متوسط العائد:')) {
-                const p = s.split(':')[1]?.trim() || '0%';
-                return { en: `Avg ROI: ${p}`, de: `Ø ROI: ${p}`, fr: `ROI moyen : ${p}`, it: `ROI medio: ${p}`, ru: `Средний ROI: ${p}` }[currentLang];
-            }
-            if (s.startsWith('شامل الضريبة:')) {
-                const a = s.split(':')[1]?.trim() || '';
-                return { en: `Incl. Tax: ${a}`, de: `Inkl. MwSt.: ${a}`, fr: `TTC : ${a}`, it: `IVA incl.: ${a}`, ru: `С налогом: ${a}` }[currentLang];
-            }
-            if (s.startsWith('التكلفة الكلية:')) {
-                const a = s.split(':')[1]?.trim() || '';
-                return { en: `Total Cost: ${a}`, de: `Gesamtkosten: ${a}`, fr: `Coût total : ${a}`, it: `Costo totale: ${a}`, ru: `Общая стоимость: ${a}` }[currentLang];
-            }
-            if (s.startsWith('المزايدة الآمنة المقترحة:')) {
-                const a = s.split(':')[1]?.trim() || '';
-                return { en: `Safe Suggested Bid: ${a}`, de: `Empfohlenes sicheres Gebot: ${a}`, fr: `Enchère sûre suggérée : ${a}`, it: `Offerta sicura consigliata: ${a}`, ru: `Безопасная ставка: ${a}` }[currentLang];
-            }
-            if (s.startsWith('المتبقي:')) {
-                const a = s.split(':')[1]?.trim() || '';
-                return { en: `Remaining: ${a}`, de: `Verbleibend: ${a}`, fr: `Restant : ${a}`, it: `Rimanente: ${a}`, ru: `Остаток: ${a}` }[currentLang];
-            }
-            if (s.startsWith('وقت الدخول:')) {
-                const a = s.replace('وقت الدخول:', '').trim();
-                return { en: `Login Time: ${a}`, de: `Anmeldezeit: ${a}`, fr: `Connexion : ${a}`, it: `Accesso: ${a}`, ru: `Время входа: ${a}` }[currentLang];
-            }
-            if (s.startsWith('اللوت:')) {
-                return str.replace('اللوت:', { en: 'Lot:', de: 'Los:', fr: 'Lot :', it: 'Lotto:', ru: 'Лот:' }[currentLang]);
-            }
-            if (s.includes('كمبيوتر / لابتوب')) {
-                return str.replace('كمبيوتر / لابتوب', { en: 'PC / Laptop', de: 'PC / Laptop', fr: 'PC / Portable', it: 'PC / Laptop', ru: 'ПК / Ноутбук' }[currentLang]);
-            }
-            if (s.includes('هاتف / تابلت')) {
-                return str.replace('هاتف / تابلت', { en: 'Phone / Tablet', de: 'Handy / Tablet', fr: 'Mobile / Tablette', it: 'Telefono / Tablet', ru: 'Телефон / Планшет' }[currentLang]);
-            }
-            return null;
-        }
-
-        function applyFullDOMTranslation(root) {
-            if (!root || currentLang === 'ar') return;
-
-            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        function translateDOMTree(rootEl) {
+            if (!rootEl) return;
+            const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
             let node;
             while ((node = walker.nextNode())) {
+                const parentTag = node.parentElement?.tagName;
+                if (parentTag === 'SCRIPT' || parentTag === 'STYLE') continue;
                 const raw = node.nodeValue;
                 const trimmed = raw.trim();
-                if (!trimmed) continue;
+                if (!trimmed || trimmed.length < 2) continue;
 
-                if (FULL_DICT[trimmed] && FULL_DICT[trimmed][currentLang]) {
-                    node.nodeValue = raw.replace(trimmed, FULL_DICT[trimmed][currentLang]);
-                } else {
-                    const dyn = translateDynamicPattern(trimmed);
-                    if (dyn) {
-                        node.nodeValue = raw.replace(trimmed, dyn);
+                const baseAr = FULL_DICT[trimmed] ? trimmed : REVERSE_DICT[trimmed];
+                if (baseAr) {
+                    const target = currentLang === 'ar' ? baseAr : (FULL_DICT[baseAr]?.[currentLang] || baseAr);
+                    if (target !== trimmed) {
+                        node.nodeValue = raw.replace(trimmed, target);
                     }
                 }
             }
 
-            root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
-                const ph = el.getAttribute('placeholder');
-                if (PLACEHOLDER_FULL[ph] && PLACEHOLDER_FULL[ph][currentLang]) {
-                    el.setAttribute('placeholder', PLACEHOLDER_FULL[ph][currentLang]);
+            rootEl.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+                const ph = el.getAttribute('placeholder')?.trim();
+                if (!ph) return;
+                const baseAr = PLACEHOLDER_DICT[ph] ? ph : REVERSE_PH[ph];
+                if (baseAr) {
+                    el.setAttribute('placeholder', currentLang === 'ar' ? baseAr : (PLACEHOLDER_DICT[baseAr]?.[currentLang] || baseAr));
                 }
             });
         }
 
-        const fullI18nObserver = new MutationObserver((mutations) => {
+        const domLangObserver = new MutationObserver((mutations) => {
             if (currentLang === 'ar') return;
             mutations.forEach(m => {
                 m.addedNodes.forEach(n => {
-                    if (n.nodeType === 1) applyFullDOMTranslation(n);
+                    if (n.nodeType === Node.ELEMENT_NODE) {
+                        translateDOMTree(n);
+                    }
                 });
             });
         });
 
         document.addEventListener('DOMContentLoaded', () => {
-            fullI18nObserver.observe(document.body, { childList: true, subtree: true });
-            if (currentLang !== 'ar') {
-                setAppLanguage(currentLang);
-            }
+            domLangObserver.observe(document.body, { childList: true, subtree: true });
+            setAppLanguage(currentLang);
         });
     </script>
 </body>
